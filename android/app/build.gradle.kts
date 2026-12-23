@@ -18,8 +18,8 @@ android {
         applicationId = "com.ultron.nexus"
         minSdk = 26
         targetSdk = 36
-        versionCode = 16
-        versionName = "3.5.0"
+        versionCode = 18
+        versionName = "3.6.1"
     }
 
     signingConfigs {

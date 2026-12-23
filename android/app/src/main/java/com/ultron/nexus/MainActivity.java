@@ -116,6 +116,8 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             }
         }));
         webView.loadUrl("file:///android_asset/index.html");
+        UpdateCheckReceiver.scheduleIfEnabled(this);
+        UpdateCheckReceiver.checkSoonIfDue(this);
     }
 
     @Override
@@ -130,6 +132,11 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         if (intent.getBooleanExtra("launch_live", false)) {
             intent.removeExtra("launch_live");
             mainHandler.postDelayed(() -> setLiveBrainMode(true), 450);
+        }
+        if (intent.getBooleanExtra("launch_update", false)) {
+            intent.removeExtra("launch_update");
+            mainHandler.postDelayed(() -> webView.evaluateJavascript(
+                    "window.onNativeOpenUpdater && window.onNativeOpenUpdater()", null), 450);
         }
         String targetView = intent.getStringExtra("launch_view");
         if (targetView != null && !targetView.isEmpty()) {
@@ -849,6 +856,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     private void setLiveBrainMode(boolean enable) {
         if (!enable) {
             ScreenShareService.stop(this);
+            stopLiveCamera();
             engine.liveBrain().stopLiveSession();
             UltronForegroundService.stop(this);
             if (wakeModeActive) {
@@ -888,13 +896,13 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             }
             @Override
             public void onUserTranscript(String text) {
-                engine.db().addChat("user", text, "live-voice");
+                engine.db().addChat("user", text, "live-voice", engine.getCurrentSessionId());
                 runOnUiThread(() -> webView.evaluateJavascript(
                         "window.onLiveTranscript && window.onLiveTranscript('user'," + JSONObject.quote(text) + ")", null));
             }
             @Override
             public void onModelText(String text) {
-                engine.db().addChat("assistant", text, engine.liveBrain().getModel());
+                engine.db().addChat("assistant", text, engine.liveBrain().getModel(), engine.getCurrentSessionId());
                 runOnUiThread(() -> webView.evaluateJavascript(
                         "window.onLiveTranscript && window.onLiveTranscript('assistant'," + JSONObject.quote(text) + ")", null));
             }
@@ -1089,15 +1097,8 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                             p.optString("task", ""),
                             p.optString("context", ""));
                 case "chat": {
-                    JSONObject res = engine.chat(p.optString("message", ""));
-                    JSONObject ui = res.optJSONObject("ui");
-                    if (ui != null && ui.has("schedule_reminder_mins")) {
-                        long delayMs = (long) (Math.max(0.5, ui.optDouble("schedule_reminder_mins", 5)) * 60000);
-                        String rMsg = ui.optString("reminder_msg", "Reminder");
-                        int rId = ui.optInt("reminder_id", (int) (System.currentTimeMillis() % 10000));
-                        mainHandler.postDelayed(() -> postNotification("Ultron Reminder", rMsg, rId), delayMs);
-                    }
-                    return res;
+                    // UltronEngine already schedules persistent AlarmManager notifications via ReminderReceiver.
+                    return engine.chat(p.optString("message", ""));
                 }
                 case "chat_history": {
                     String sid = p.optString("session_id", engine.getCurrentSessionId());
@@ -1371,8 +1372,15 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                     return AppUpdater.currentVersion(MainActivity.this);
                 case "update_check": {
                     String feed = p.optString("url", "");
-                    if (feed.isEmpty()) feed = engine.getPublicConfig().optString("update_url", "");
+                    if (feed.isEmpty()) feed = engine.getPublicConfig().optString("update_url", UpdateCheckReceiver.DEFAULT_FEED_URL);
                     return AppUpdater.checkForUpdate(MainActivity.this, feed);
+                }
+                case "update_test_notify": {
+                    JSONObject ver = AppUpdater.currentVersion(MainActivity.this);
+                    UpdateCheckReceiver.postUpdateNotification(MainActivity.this,
+                            ver.optString("versionName", "3.6.0"),
+                            "নতুন আপডেট পুশ নোটিফিকেশন সিস্টেম সঠিকভাবে কাজ করছে!");
+                    return new JSONObject().put("ok", true);
                 }
                 case "update_download_install": {
                     String apkUrl = p.optString("apk_url", "");
@@ -1405,6 +1413,9 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                         return new JSONObject().put("ok", false).put("error", "Owner lock active. Provide valid key.");
                     }
                     engine.saveConfig(p);
+                    if (p.has(UpdateCheckReceiver.PREF_AUTO_NOTIFY)) {
+                        UpdateCheckReceiver.scheduleIfEnabled(MainActivity.this);
+                    }
                     return new JSONObject().put("ok", true).put("config", engine.getPublicConfig());
                 default:
                     return new JSONObject().put("error", "Unknown action: " + action);

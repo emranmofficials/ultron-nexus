@@ -38,6 +38,7 @@ public final class BootReceiver extends BroadcastReceiver {
             }
             db.close();
             RoutineReceiver.rescheduleAll(context);
+            UpdateCheckReceiver.scheduleIfEnabled(context);
         } catch (Exception ignored) {}
     }
 }

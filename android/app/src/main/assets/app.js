@@ -145,6 +145,7 @@
   window.onNativeToast = (m) => { if (m) toast(m); loadSpace(); };
   window.onPermissionsChanged = () => { loadPermissions(); };
   window.onNativeNavigate = (v) => { if (v === "chat" || v === "voice" || v === "space") go(v); };
+  window.onNativeOpenUpdater = () => { closeD(); openUpdater(); };
   let activeStreamEl = null;
   let activeStreamText = "";
   window.onChatChunk = (chunk) => {
@@ -200,16 +201,21 @@
     $("caption").textContent = txt.length > 92 ? txt.slice(0, 92) + "…" : txt;
   };
   window.onLiveAgent = (_a, _t, st) => { if (st === "working") $("caption").textContent = tr().working; };
+  window.onWakeState = (active, note) => {
+    const el = $("tg-wake_word");
+    if (el) el.classList.toggle("on", !!active);
+    if (note) toast(note);
+  };
 
   // ---------- UI Helpers ----------
   function applyMode(m, idx) {
     mode = MODES[m] ? m : "Assistant";
-    const c = MODES[mode], rs = document.documentElement.style;
+    const c = (mode === "Assistant" && THEMES[themePreset]) ? THEMES[themePreset] : MODES[mode];
+    const rs = document.documentElement.style;
     rs.setProperty("--accent", c.ac); rs.setProperty("--accent-soft", c.soft);
     rs.setProperty("--aura", c.aura); rs.setProperty("--tint", c.tint);
     if (typeof idx === "number") $("segThumb").style.transform = `translateX(${idx * 100}%)`;
     document.querySelectorAll(".seg-btn").forEach((b) => b.classList.toggle("active", b.dataset.m === mode));
-    document.querySelectorAll(".mm-opt").forEach((b) => b.classList.toggle("active", b.dataset.dm === mode));
     if (vs === "idle") $("caption").textContent = tr().idle[mode];
   }
 
@@ -743,24 +749,38 @@
   $("privacyBtn").addEventListener("click", () => { closeD(); openPrivacy(); });
   async function openUpdater() {
     const [ver, cfg] = await Promise.all([bridge("app_version"), bridge("config_get")]);
-    const vStr = `v${ver.versionName || "3.5.0"} (Build ${ver.versionCode || 16})`;
-    if ($("valAppVer")) $("valAppVer").textContent = `v${ver.versionName || "3.5"}`;
+    const vStr = `v${ver.versionName || "3.6.0"} (Build ${ver.versionCode || 17})`;
+    const autoOn = cfg.auto_update_notify !== false;
+    const defFeed = cfg.update_url || "https://api.github.com/repos/emranmofficials/ultron-nexus/releases/latest";
+    if ($("valAppVer")) $("valAppVer").textContent = `v${ver.versionName || "3.6"}`;
     openS(tr().lblUpdate, `
       <div class="row-item" style="align-items:center">
         <div><strong>ULTRON AI · ${esc(vStr)}</strong><p>${ver.canInstall ? (lang === "bn" ? "ইনস্টল পারমিশন চালু আছে" : "Install permission enabled") : (lang === "bn" ? "ইনস্টলের আগে Unknown Apps অনুমতি দিন" : "Enable Unknown Apps permission to install")}</p></div>
         ${ver.canInstall ? "" : `<button id="updPermBtn" class="btn-sec">${lang === "bn" ? "চালু করুন" : "Enable"}</button>`}
       </div>
+      <div class="row-item" style="align-items:center">
+        <div style="flex:1"><strong>${lang === "bn" ? "আপডেট পুশ নোটিফিকেশন" : "Update push notifications"}</strong><p>${lang === "bn" ? "প্রতি ৬ ঘণ্টায় অটো-চেক করে জানাবে" : "Auto-checks every 6h and alerts you"}</p></div>
+        <button type="button" id="updAutoTg" class="radio-toggle ${autoOn ? "on" : ""}" aria-label="Auto update notifications"></button>
+      </div>
       <label class="field-label">${lang === "bn" ? "আপডেট ফিড URL (GitHub Releases API বা JSON)" : "Update Feed URL (GitHub Releases API or JSON)"}
-        <input id="updUrl" class="inp" value="${esc(cfg.update_url || "")}" placeholder="https://api.github.com/repos/user/repo/releases/latest" />
+        <input id="updUrl" class="inp" value="${esc(defFeed)}" placeholder="https://api.github.com/repos/user/repo/releases/latest" />
       </label>
       <div class="row-btns">
         <button id="updCheckBtn" class="btn-pri" style="flex:1">${lang === "bn" ? "আপডেট চেক করুন" : "Check for updates"}</button>
-        <button id="updLocalBtn" class="btn-sec" style="flex:1">📦 ${lang === "bn" ? "APK ফাইল থেকে ইনস্টল" : "Install local APK"}</button>
+        <button id="updTestBtn" class="btn-sec">🔔 ${lang === "bn" ? "টেস্ট" : "Test"}</button>
       </div>
+      <button id="updLocalBtn" class="btn-sec" style="width:100%">📦 ${lang === "bn" ? "লোকাল APK ফাইল থেকে ইনস্টল" : "Install local APK"}</button>
       <div id="updResult"></div>
     `);
     if ($("updPermBtn")) $("updPermBtn").onclick = () => window.UltronAndroid && window.UltronAndroid.openInstallSettings && window.UltronAndroid.openInstallSettings();
     $("updLocalBtn").onclick = () => window.UltronAndroid && window.UltronAndroid.pickLocalApk && window.UltronAndroid.pickLocalApk();
+    $("updTestBtn").onclick = async () => { await bridge("update_test_notify"); toast(lang === "bn" ? "টেস্ট নোটিফিকেশন পাঠানো হয়েছে" : "Test notification sent"); };
+    $("updAutoTg").onclick = async () => {
+      const next = !$("updAutoTg").classList.contains("on");
+      $("updAutoTg").classList.toggle("on", next);
+      await bridge("config_save", { auto_update_notify: next });
+      toast(next ? (lang === "bn" ? "আপডেট নোটিফিকেশন চালু" : "Update alerts enabled") : (lang === "bn" ? "আপডেট নোটিফিকেশন বন্ধ" : "Update alerts disabled"));
+    };
     $("updCheckBtn").onclick = async () => {
       const url = $("updUrl").value.trim();
       if (url) await bridge("config_save", { update_url: url });

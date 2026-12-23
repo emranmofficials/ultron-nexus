@@ -30,7 +30,7 @@ import java.util.regex.Pattern;
  *     3) Ollama Local Agent    (ollama)
  */
 public final class UltronEngine {
-    private static final String PREFS = "ultron_nexus_prefs";
+    static final String PREFS = "ultron_nexus_prefs";
     private static final Pattern RISKY_PILOT = Pattern.compile("(?i)\\b(delete|remove|uninstall|buy|purchase|pay|checkout|send|post|publish|transfer|format|wipe|install|ডিলিট|পাঠাও|কিনো|পেমেন্ট)\\b");
     private static final Pattern SECRET_PILOT = Pattern.compile("(?i)\\b(password|passwd|pin code|cvv|card number|credit card|otp|secret key|পাসওয়ার্ড|ওটিপি)\\b");
 
@@ -103,11 +103,11 @@ public final class UltronEngine {
             String q = (prompt == null || prompt.trim().isEmpty())
                     ? (prefs.getString("language", "auto").equals("en") ? "What is in this image?" : "এই ছবিতে কী আছে সংক্ষেপে বলো।")
                     : prompt.trim();
-            db.addChat("user", "[Photo] " + q, "camera");
+            db.addChat("user", "[Photo] " + q, "camera", currentSessionId);
             JSONObject brainRes = liveBrain.askLiveWithImage(buildBrainSystemInstruction(q), q, base64Jpeg);
             String reply = brainRes.optString("reply", "");
             boolean ok = brainRes.optBoolean("ok", false);
-            db.addChat("assistant", reply, liveBrain.getModel());
+            db.addChat("assistant", reply, liveBrain.getModel(), currentSessionId);
             return out.put("ok", ok).put("reply", reply).put("provider", liveBrain.getModel());
         } catch (Exception e) {
             try { return out.put("ok", false).put("reply", "Image error: " + e.getMessage()); }
@@ -536,7 +536,8 @@ public final class UltronEngine {
             o.put("ollama_url", prefs.getString("ollama_url", AgentOrchestrator.DEFAULT_OLLAMA_URL));
             o.put("ollama_model", prefs.getString("ollama_model", AgentOrchestrator.DEFAULT_OLLAMA_MODEL));
             o.put("server_url", prefs.getString("server_url", ""));
-            o.put("update_url", prefs.getString("update_url", ""));
+            o.put("update_url", prefs.getString("update_url", UpdateCheckReceiver.DEFAULT_FEED_URL));
+            o.put("auto_update_notify", prefs.getBoolean(UpdateCheckReceiver.PREF_AUTO_NOTIFY, true));
             o.put("ha_url", prefs.getString("ha_url", ""));
             o.put("ha_token", mask(prefs.getString("ha_token", "")));
             o.put("gh_token", mask(prefs.getString("gh_token", "")));
@@ -597,6 +598,7 @@ public final class UltronEngine {
         if (body.has("offline_mode")) ed.putBoolean("offline_mode", body.optBoolean("offline_mode", false));
         if (body.has("auto_memory")) ed.putBoolean("auto_memory", body.optBoolean("auto_memory", true));
         if (body.has("phone_control")) ed.putBoolean("phone_control", body.optBoolean("phone_control", true));
+        if (body.has(UpdateCheckReceiver.PREF_AUTO_NOTIFY)) ed.putBoolean(UpdateCheckReceiver.PREF_AUTO_NOTIFY, body.optBoolean(UpdateCheckReceiver.PREF_AUTO_NOTIFY, true));
         String[] secrets = {"gemini_key", "nvidia_key", "openrouter_key", "tg_token", "ha_token", "gh_token"};
         for (String k : secrets) {
             if (body.has(k)) {
