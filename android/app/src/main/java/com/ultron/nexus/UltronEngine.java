@@ -313,6 +313,12 @@ public final class UltronEngine {
                     String op = args.optString("op", "search").toLowerCase(Locale.ROOT);
                     String query = args.optString("query", "");
                     String url = args.optString("url", "");
+                    if ("research".equals(op)) {
+                        String topic = query.isEmpty() ? url : query;
+                        JSONObject rs = WebBrowserTool.research(topic);
+                        db.logAudit("brain:web:research", rs.optBoolean("ok") ? "ok" : "err", "gemini-4-live", topic);
+                        return rs;
+                    }
                     if ("read".equals(op)) {
                         String target = url.isEmpty() ? query : url;
                         JSONObject page = WebBrowserTool.fetchPage(target);
@@ -452,7 +458,7 @@ public final class UltronEngine {
                 + "- `ollama_agent` (Ollama Local): private/sensitive/offline tasks\n"
                 + "- `phone_action`: flashlight, volume, brightness, ringer, media_play/media_pause/media_toggle/media_next/media_prev, open apps, alarm, timer, dialer, SMS draft, YouTube, Maps, search, clipboard, share, settings, battery/RAM status\n"
                 + "- `read_notifications`: read recent phone notifications (if user granted Notification Reader)\n"
-                + "- `web_browse`: LIVE web browsing! Use op='search' for latest news, prices, sports scores, facts; op='read' to fetch and summarize any URL in Bangla; op='open' to visually open a webpage in the in-app browser.\n"
+                + "- `web_browse`: LIVE web browsing & deep research (NO extra API key needed!). ALWAYS use op='research' when the user asks to research/রিসার্চ/গবেষণা/বিস্তারিত খোঁজ/latest news about ANY topic (it searches AND reads top 3 pages in parallel — cite source URLs in Bengali!). Use op='search' for quick lookups, op='read' to summarize a specific URL, op='open' to visually open a webpage in the in-app browser. Do NOT depend on `openrouter_agent` for web research.\n"
                 + "- `pilot_control`: read visible screen labels, tap buttons, scroll, back/home/recents (refuses password fields)\n"
                 + "- `cerebro_memory`: remember, recall, link, add_note, add_reminder, list_reminders, undo\n"
                 + "- `network_audit`: DNS/TLS/port audit, HTTP security headers, LAN probe\n"

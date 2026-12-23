@@ -8,22 +8,33 @@ import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.InetAddress;
 import java.net.URL;
+import java.net.URLDecoder;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Pure-Java Web Browsing & Search Engine for Ultron AI (zero external deps).
- * - Live web search via DuckDuckGo Lite HTML (with Instant Answer JSON fallback)
- * - Clean readable page text extractor for summarization & Q&A
+ * Pure-Java Web Browsing, Search & Deep Research Engine for Ultron AI (zero external deps).
+ * - Attribute-order-independent DuckDuckGo Lite parser + DuckDuckGo HTML fallback + Instant Answer API
+ * - Deep research(): searches the live web and reads top 3 result pages in parallel with citations
  * - Strict SSRF protection (blocks localhost, private LAN IPs, non-http/https schemes)
  * - Secret/OTP redaction via SecurityShield before returning content to the LLM
  */
 public final class WebBrowserTool {
     private static final String UA = "Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Mobile Safari/537.36";
-    private static final int MAX_BYTES = 260_000;
+    private static final int MAX_BYTES = 280_000;
     private static final int MAX_TEXT_CHARS = 5500;
+    private static final int MAX_RESEARCH_EXCERPT = 2200;
 
     private WebBrowserTool() {}
 
@@ -38,17 +49,15 @@ public final class WebBrowserTool {
             String low = host.toLowerCase();
             if (low.equals("localhost") || low.endsWith(".local") || low.endsWith(".internal")) return false;
             InetAddress addr = InetAddress.getByName(host);
-            if (addr.isLoopbackAddress() || addr.isLinkLocalAddress()
+            return !(addr.isLoopbackAddress() || addr.isLinkLocalAddress()
                     || addr.isSiteLocalAddress() || addr.isAnyLocalAddress()
-                    || addr.isMulticastAddress()) {
-                return false;
-            }
-            return true;
+                    || addr.isMulticastAddress());
         } catch (Exception e) {
             return false;
         }
     }
 
+    /** Multi-source web search (DDG Lite -> DDG HTML -> DDG Instant Answer API). */
     public static JSONObject search(String query) {
         JSONObject out = new JSONObject();
         String q = query == null ? "" : query.trim();
@@ -56,18 +65,30 @@ public final class WebBrowserTool {
             try { return out.put("ok", false).put("error", "Empty search query"); }
             catch (Exception e) { return out; }
         }
+        String encoded;
+        try { encoded = URLEncoder.encode(q, "UTF-8"); }
+        catch (Exception e) { return out; }
+
+        // 1. DuckDuckGo Lite (fast, handles Bengali well, no JS)
         try {
-            String encoded = URLEncoder.encode(q, "UTF-8");
             String html = fetchRaw("https://lite.duckduckgo.com/lite/?q=" + encoded, 12000);
-            JSONArray results = parseDdgLite(html, 6);
+            JSONArray results = parseDdgLite(html, 8);
             if (results.length() > 0) {
-                return out.put("ok", true).put("query", q).put("source", "duckduckgo").put("results", results);
+                return out.put("ok", true).put("query", q).put("source", "duckduckgo-lite").put("results", results);
             }
         } catch (Exception ignored) {}
 
-        // Fallback: DuckDuckGo Instant Answer JSON API
+        // 2. DuckDuckGo HTML fallback
         try {
-            String encoded = URLEncoder.encode(q, "UTF-8");
+            String html = fetchRaw("https://html.duckduckgo.com/html/?q=" + encoded, 12000);
+            JSONArray results = parseDdgHtml(html, 8);
+            if (results.length() > 0) {
+                return out.put("ok", true).put("query", q).put("source", "duckduckgo-html").put("results", results);
+            }
+        } catch (Exception ignored) {}
+
+        // 3. DuckDuckGo Instant Answer JSON fallback
+        try {
             String raw = fetchRaw("https://api.duckduckgo.com/?q=" + encoded + "&format=json&no_html=1&skip_disambig=1", 10000);
             JSONObject json = new JSONObject(raw);
             JSONArray results = new JSONArray();
@@ -99,6 +120,78 @@ public final class WebBrowserTool {
         }
     }
 
+    /** Deep Research: searches the web and reads the top 3 unique public result pages in parallel. */
+    public static JSONObject research(String topic) {
+        JSONObject sr = search(topic);
+        if (!sr.optBoolean("ok", false)) return sr;
+
+        JSONArray results = sr.optJSONArray("results");
+        if (results == null || results.length() == 0) return sr;
+
+        List<JSONObject> picks = new ArrayList<>();
+        Set<String> seenHosts = new HashSet<>();
+        for (int i = 0; i < results.length() && picks.size() < 3; i++) {
+            JSONObject r = results.optJSONObject(i);
+            if (r == null) continue;
+            String u = r.optString("url", "").trim();
+            if (!isPublicHttpUrl(u)) continue;
+            String host = "";
+            try { host = new URL(u).getHost().toLowerCase(); } catch (Exception ignored) {}
+            if (!host.isEmpty() && seenHosts.contains(host) && results.length() > 3) continue;
+            seenHosts.add(host);
+            picks.add(r);
+        }
+
+        JSONArray sourcesRead = new JSONArray();
+        ExecutorService pool = Executors.newFixedThreadPool(Math.max(1, picks.size()));
+        try {
+            List<Callable<JSONObject>> tasks = new ArrayList<>();
+            for (JSONObject r : picks) {
+                final String url = r.optString("url", "");
+                final String title = r.optString("title", "");
+                final String snippet = r.optString("snippet", "");
+                tasks.add(() -> {
+                    JSONObject item = new JSONObject();
+                    item.put("title", title).put("url", url).put("snippet", snippet);
+                    try {
+                        String html = fetchRaw(url, 9500);
+                        String text = extractReadableText(html);
+                        if (text.length() > MAX_RESEARCH_EXCERPT) {
+                            text = text.substring(0, MAX_RESEARCH_EXCERPT) + "…";
+                        }
+                        item.put("excerpt", SecurityShield.redact(text).text);
+                        item.put("read_ok", !text.isEmpty());
+                    } catch (Exception e) {
+                        item.put("excerpt", snippet);
+                        item.put("read_ok", false);
+                    }
+                    return item;
+                });
+            }
+            List<Future<JSONObject>> futs = pool.invokeAll(tasks, 14, TimeUnit.SECONDS);
+            for (Future<JSONObject> f : futs) {
+                if (f.isDone() && !f.isCancelled()) {
+                    try { sourcesRead.put(f.get()); } catch (Exception ignored) {}
+                }
+            }
+        } catch (Exception ignored) {
+        } finally {
+            pool.shutdownNow();
+        }
+
+        try {
+            return new JSONObject()
+                    .put("ok", true)
+                    .put("query", topic)
+                    .put("source", sr.optString("source", "duckduckgo"))
+                    .put("results", results)
+                    .put("sources_read", sourcesRead)
+                    .put("instruction", "Synthesize a clear, well-structured, factual answer in Bengali citing the source titles and URLs.");
+        } catch (Exception e) {
+            return sr;
+        }
+    }
+
     public static JSONObject fetchPage(String rawUrl) {
         JSONObject out = new JSONObject();
         String u = rawUrl == null ? "" : rawUrl.trim();
@@ -124,25 +217,34 @@ public final class WebBrowserTool {
     }
 
     private static JSONArray parseDdgLite(String html, int limit) {
+        return parseByClass(html, "result-link", "td", "result-snippet", limit);
+    }
+
+    private static JSONArray parseDdgHtml(String html, int limit) {
+        return parseByClass(html, "result__a", "a", "result__snippet", limit);
+    }
+
+    private static JSONArray parseByClass(String html, String linkClass, String snipTag, String snipClass, int limit) {
         JSONArray arr = new JSONArray();
         if (html == null || html.isEmpty()) return arr;
-        // Match DuckDuckGo Lite result links
-        Pattern linkPat = Pattern.compile("(?is)<a[^>]+class=['\"]result-link['\"][^>]+href=['\"]([^'\"]+)['\"][^>]*>(.*?)</a>");
-        Pattern snipPat = Pattern.compile("(?is)<td[^>]+class=['\"]result-snippet['\"][^>]*>(.*?)</td>");
-        Matcher lm = linkPat.matcher(html);
+        // Attribute-order-independent anchor matcher (handles href before OR after class!)
+        Pattern anchorPat = Pattern.compile("(?is)<a\\s+[^>]*class=['\"][^'\"]*\\b" + Pattern.quote(linkClass) + "\\b[^'\"]*['\"][^>]*>(.*?)</a>");
+        Pattern hrefPat = Pattern.compile("(?is)href=['\"]([^'\"]+)['\"]");
+        Pattern snipPat = Pattern.compile("(?is)<" + snipTag + "[^>]*class=['\"][^'\"]*\\b" + Pattern.quote(snipClass) + "\\b[^'\"]*['\"][^>]*>(.*?)</" + snipTag + ">");
+
+        Matcher am = anchorPat.matcher(html);
         Matcher sm = snipPat.matcher(html);
-        while (lm.find() && arr.length() < limit) {
-            String href = decodeEntities(lm.group(1)).trim();
-            String title = stripTags(lm.group(2)).trim();
+        while (am.find() && arr.length() < limit) {
+            String fullTag = am.group(0);
+            String title = stripTags(am.group(1)).trim();
+            Matcher hm = hrefPat.matcher(fullTag);
+            String href = hm.find() ? decodeEntities(hm.group(1)).trim() : "";
             String snippet = sm.find() ? stripTags(sm.group(1)).trim() : "";
             if (href.isEmpty() || title.isEmpty()) continue;
-            // Unwrap DDG redirect parameter if present
-            if (href.contains("uddg=")) {
-                try {
-                    Matcher um = Pattern.compile("uddg=([^&]+)").matcher(href);
-                    if (um.find()) href = java.net.URLDecoder.decode(um.group(1), "UTF-8");
-                } catch (Exception ignored) {}
-            }
+
+            href = unwrapDdgUrl(href);
+            if (!href.startsWith("http://") && !href.startsWith("https://")) continue;
+
             try {
                 arr.put(new JSONObject()
                         .put("title", SecurityShield.redact(title).text)
@@ -151,6 +253,18 @@ public final class WebBrowserTool {
             } catch (Exception ignored) {}
         }
         return arr;
+    }
+
+    private static String unwrapDdgUrl(String href) {
+        String h = href;
+        if (h.startsWith("//")) h = "https:" + h;
+        if (h.contains("uddg=")) {
+            try {
+                Matcher um = Pattern.compile("uddg=([^&]+)").matcher(h);
+                if (um.find()) h = URLDecoder.decode(um.group(1), "UTF-8");
+            } catch (Exception ignored) {}
+        }
+        return h;
     }
 
     private static String fetchRaw(String urlStr, int timeoutMs) throws Exception {

@@ -135,7 +135,7 @@ public final class AgentOrchestrator {
             } else if (AGENT_OPENROUTER.equals(id)) {
                 String key = prefs.getString("openrouter_key", "").trim();
                 if (key.isEmpty()) {
-                    throw new IllegalStateException("OpenRouter API key not configured in Config tab.");
+                    throw new IllegalStateException("OpenRouter API key not configured. Use web_browse(op='research') directly instead.");
                 }
                 sysPrompt = "You are the OpenRouter Free Specialist Agent working under the Gemini 4 Live Main Brain of Ultron Nexus. "
                         + "Focus on research synthesis, summarization, comparison, and clear Bengali/English writing. Be concise.";
