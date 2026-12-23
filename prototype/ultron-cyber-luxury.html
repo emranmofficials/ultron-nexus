@@ -1,0 +1,1051 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>ULTRON AI — Cyber-Luxury Prototype</title>
+  <style>
+    :root {
+      --bg-0: #050508;
+      --bg-1: #0b0b12;
+      --glass: rgba(20, 20, 30, 0.62);
+      --glass-strong: rgba(16, 16, 24, 0.86);
+      --border: rgba(255, 255, 255, 0.08);
+      --border-hi: rgba(255, 46, 77, 0.38);
+      --ink: #f5f5fa;
+      --muted: #9898b0;
+      --accent: #ff2e4d;
+      --accent-2: #ff6b81;
+      --accent-glow: rgba(255, 46, 77, 0.42);
+      --accent-soft: rgba(255, 46, 77, 0.14);
+      --cyan: #22d3ee;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      background: #020204;
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Hind Siliguri", "Noto Sans Bengali", "Segoe UI", Roboto, sans-serif;
+      display: flex; align-items: center; justify-content: center;
+      overflow: hidden;
+    }
+
+    .hidden { display: none !important; }
+
+    .phone-frame {
+      position: relative;
+      width: 100%; height: 100dvh; max-width: 440px;
+      display: flex; flex-direction: column; justify-content: space-between;
+      overflow: hidden;
+      background:
+        radial-gradient(ellipse 85% 55% at 50% 42%, var(--accent-soft) 0%, rgba(10,10,18,0.6) 45%, var(--bg-0) 80%),
+        linear-gradient(180deg, #090910 0%, #050508 100%);
+      transition: background 0.65s ease;
+    }
+
+    /* Ultra-subtle cyber horizon grid */
+    .phone-frame::before {
+      content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 0;
+      background-image:
+        linear-gradient(rgba(255,255,255,0.022) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.022) 1px, transparent 1px);
+      background-size: 44px 44px;
+      mask-image: radial-gradient(circle at 50% 45%, black 15%, transparent 72%);
+      -webkit-mask-image: radial-gradient(circle at 50% 45%, black 15%, transparent 72%);
+    }
+
+    /* Crisp thin icons */
+    .ico { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.85; stroke-linecap: round; stroke-linejoin: round; }
+    .ico-sm { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.85; stroke-linecap: round; stroke-linejoin: round; }
+
+    /* ================= HEADER ================= */
+    .topbar {
+      position: relative; z-index: 20;
+      display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px;
+      padding: max(16px, env(safe-area-inset-top)) 18px 10px;
+      flex-shrink: 0;
+    }
+    .glass-circle {
+      width: 42px; height: 42px; border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--glass);
+      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      color: var(--ink); display: flex; align-items: center; justify-content: center;
+      cursor: pointer; transition: transform 0.16s ease, border-color 0.25s ease, background 0.25s ease;
+    }
+    .glass-circle:active { transform: scale(0.92); }
+    .glass-circle.sm { width: 36px; height: 36px; }
+    #menuBtn { justify-self: start; }
+    .notif-btn {
+      justify-self: end; position: relative;
+      border-color: var(--border-hi);
+      color: var(--accent-2);
+    }
+    .notif-dot {
+      position: absolute; top: 9px; right: 9px; width: 7px; height: 7px;
+      border-radius: 50%; background: var(--accent);
+      box-shadow: 0 0 10px var(--accent);
+    }
+
+    .brand-pill {
+      justify-self: center; display: flex; align-items: center; gap: 9px;
+      padding: 7px 16px; border-radius: 999px;
+      background: var(--glass); border: 1px solid var(--border);
+      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      box-shadow: 0 8px 28px rgba(0,0,0,0.45);
+    }
+    .brand-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 12px var(--accent), 0 0 4px #fff;
+      animation: corePulse 2.4s ease-in-out infinite;
+    }
+    @keyframes corePulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.55; transform: scale(0.86); }
+    }
+    .brand-text { display: flex; flex-direction: column; line-height: 1.1; }
+    .brand-name { font-size: 12.5px; font-weight: 800; letter-spacing: 0.14em; color: #fff; }
+    .brand-sub { font-size: 10px; font-weight: 500; color: var(--muted); letter-spacing: 0.02em; }
+
+    /* ================= MAIN VIEWS ================= */
+    .main-area { position: relative; z-index: 1; flex: 1; overflow: hidden; }
+    .view-panel {
+      height: 100%; width: 100%;
+      transition: opacity 0.28s ease, transform 0.28s cubic-bezier(0.22,1,0.36,1);
+    }
+    .view-hidden { opacity: 0; transform: translateY(12px); pointer-events: none; position: absolute; inset: 0; }
+    .scroll-view { overflow-y: auto; padding: 8px 18px 16px; }
+
+    /* ================= VIEW 1: FLUID PLASMA VOICE HOME ================= */
+    #voiceView {
+      display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+      padding: 6px 20px 10px; overflow-y: auto;
+    }
+    .greeting-wrap { text-align: center; width: 100%; flex-shrink: 0; }
+    .greeting {
+      margin: 0; font-size: clamp(26px, 7.5vw, 31px); font-weight: 700;
+      letter-spacing: -0.02em; color: #ffffff;
+      text-shadow: 0 2px 24px rgba(0,0,0,0.5);
+    }
+    .caption-area {
+      margin: 8px auto 0; max-width: 330px; min-height: 46px;
+      display: flex; align-items: center; justify-content: center; padding: 0 6px;
+    }
+    .mode-subtitle {
+      margin: 0; font-size: 13.5px; font-weight: 500; color: #b9b9cc;
+      line-height: 1.48; text-align: center; transition: all 0.28s ease;
+    }
+    .caption-live {
+      color: #ffffff !important;
+      text-shadow: 0 0 18px var(--accent-glow);
+    }
+
+    /* Plasma Orb Stage */
+    .orb-stage {
+      position: relative; width: 100%;
+      display: flex; align-items: center; justify-content: center;
+      margin: 2px 0;
+    }
+    .orb-outer-halo {
+      position: absolute;
+      width: clamp(230px, min(72vw, 40dvh), 310px);
+      height: clamp(230px, min(72vw, 40dvh), 310px);
+      border-radius: 50%;
+      background: radial-gradient(circle, var(--accent-glow) 0%, transparent 66%);
+      filter: blur(28px); opacity: 0.55; pointer-events: none;
+      transition: all 0.6s ease;
+    }
+    .orb-outer-halo.active { opacity: 0.9; transform: scale(1.12); }
+
+    .orb-btn {
+      position: relative; border: none; padding: 0; background: transparent;
+      width: clamp(208px, min(64vw, 37dvh), 282px);
+      height: clamp(208px, min(64vw, 37dvh), 282px);
+      border-radius: 50%; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: transform 0.35s cubic-bezier(0.22,1,0.36,1);
+    }
+    .orb-btn:active { transform: scale(0.95); }
+    .orb-ring-glass {
+      position: absolute; inset: 0; border-radius: 50%;
+      border: 1px solid rgba(255,255,255,0.1);
+      box-shadow: inset 0 0 28px rgba(255,255,255,0.03), 0 0 42px rgba(0,0,0,0.65);
+      pointer-events: none;
+    }
+    .orb-ring-arc {
+      position: absolute; inset: -6px; border-radius: 50%;
+      border: 1.2px solid transparent;
+      border-top-color: var(--accent);
+      border-right-color: rgba(255,255,255,0.12);
+      opacity: 0.65; pointer-events: none;
+      animation: orbitSpin 12s linear infinite;
+    }
+    .orb-ring-arc.fast { animation-duration: 3.4s; opacity: 0.95; }
+    @keyframes orbitSpin { to { transform: rotate(360deg); } }
+
+    #plasmaCanvas {
+      width: 100%; height: 100%; display: block; border-radius: 50%;
+    }
+
+    /* Controls below orb */
+    .voice-controls { display: flex; flex-direction: column; align-items: center; gap: 11px; width: 100%; flex-shrink: 0; }
+    .status-pill {
+      min-height: 48px; padding: 10px 22px; border-radius: 999px;
+      border: 1px solid var(--border-hi);
+      background: linear-gradient(180deg, rgba(28,28,40,0.88) 0%, rgba(14,14,22,0.92) 100%);
+      backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      box-shadow: 0 12px 32px rgba(0,0,0,0.5), 0 0 22px var(--accent-soft);
+      color: #fff; display: flex; align-items: center; gap: 11px;
+      cursor: pointer; transition: transform 0.16s ease, box-shadow 0.3s ease;
+    }
+    .status-pill:active { transform: scale(0.95); }
+    .status-pill-text { font-size: 14px; font-weight: 700; letter-spacing: 0.01em; }
+    .eq-bars { display: flex; align-items: center; gap: 3px; height: 18px; }
+    .eq-bars i {
+      display: block; width: 3px; height: 6px; border-radius: 99px;
+      background: linear-gradient(180deg, var(--accent-2), var(--accent));
+      transition: height 0.2s ease;
+    }
+    .state-listening .eq-bars i, .state-speaking .eq-bars i {
+      animation: eqDance 0.65s ease-in-out infinite alternate;
+    }
+    .state-connecting .eq-bars i {
+      animation: eqDance 1.1s ease-in-out infinite alternate;
+    }
+    .eq-bars i:nth-child(2) { animation-delay: 0.12s; }
+    .eq-bars i:nth-child(3) { animation-delay: 0.24s; }
+    .eq-bars i:nth-child(4) { animation-delay: 0.1s; }
+    .eq-bars i:nth-child(5) { animation-delay: 0.3s; }
+    @keyframes eqDance {
+      from { height: 5px; opacity: 0.6; }
+      to { height: 18px; opacity: 1; }
+    }
+    .stop-sq { width: 10px; height: 10px; border-radius: 2.5px; background: var(--accent-2); }
+
+    .privacy-hint {
+      margin: 0; font-size: 11px; color: var(--muted);
+      padding: 4px 12px; border-radius: 999px;
+      background: rgba(255,255,255,0.04); border: 1px solid var(--border);
+    }
+
+    /* Mode Selector Pills */
+    .mode-row {
+      display: flex; align-items: center; justify-content: center; gap: 7px;
+      width: 100%; overflow-x: auto; padding: 2px; scrollbar-width: none;
+    }
+    .mode-row::-webkit-scrollbar { display: none; }
+    .mode-pill {
+      flex-shrink: 0; min-height: 38px; padding: 7px 15px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--glass);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      color: #b4b4c8; font-size: 12.5px; font-weight: 600;
+      cursor: pointer; transition: all 0.25s ease;
+    }
+    .mode-pill.active {
+      color: #fff; border-color: var(--border-hi);
+      background: linear-gradient(135deg, var(--accent-soft) 0%, rgba(255,255,255,0.06) 100%);
+      box-shadow: 0 0 18px var(--accent-soft), inset 0 1px 0 rgba(255,255,255,0.12);
+    }
+
+    /* ================= VIEW 2: CHAT ================= */
+    #chatView { display: flex; flex-direction: column; padding: 6px 16px 10px; }
+    .view-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; flex-shrink: 0; }
+    .view-title { margin: 0; font-size: 20px; font-weight: 800; color: #fff; letter-spacing: -0.01em; }
+    .view-sub { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+    .status-chip {
+      font-size: 11px; font-weight: 700; color: var(--accent-2);
+      padding: 5px 11px; border-radius: 999px;
+      background: var(--accent-soft); border: 1px solid var(--border-hi);
+    }
+
+    .chat-messages {
+      flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px;
+      padding: 4px 2px 12px;
+    }
+    .msg-row { display: flex; align-items: flex-start; gap: 8px; }
+    .msg-row.user { justify-content: flex-end; }
+    .u-avatar {
+      width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0;
+      background: linear-gradient(135deg, var(--accent) 0%, #5b1124 100%);
+      border: 1px solid rgba(255,255,255,0.18);
+      box-shadow: 0 0 14px var(--accent-soft);
+      color: #fff; font-size: 11px; font-weight: 800;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .bubble {
+      max-width: 82%; padding: 10px 14px; font-size: 13.5px; line-height: 1.5;
+      white-space: pre-wrap; word-break: break-word;
+    }
+    .bubble.user {
+      background: linear-gradient(135deg, var(--accent) 0%, #b31232 100%);
+      color: #fff; border-radius: 18px 18px 4px 18px;
+      box-shadow: 0 6px 20px -4px var(--accent-glow);
+    }
+    .bubble.ai {
+      background: var(--glass); color: #ececf5;
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border); border-radius: 18px 18px 18px 4px;
+      cursor: pointer;
+    }
+    .typing { display: inline-flex; gap: 4px; padding: 4px 2px; }
+    .typing span {
+      width: 6px; height: 6px; border-radius: 50%; background: var(--accent-2);
+      animation: corePulse 1s infinite;
+    }
+    .typing span:nth-child(2) { animation-delay: 0.16s; }
+    .typing span:nth-child(3) { animation-delay: 0.32s; }
+
+    .chat-bar {
+      display: flex; align-items: center; gap: 6px; padding: 6px;
+      background: var(--glass-strong); border: 1px solid var(--border);
+      backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      border-radius: 20px; flex-shrink: 0;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+    }
+    .chat-bar input {
+      flex: 1; min-width: 0; border: none; background: transparent;
+      color: #fff; font-size: 14px; padding: 8px 4px; outline: none; font-family: inherit;
+    }
+    .chat-bar input::placeholder { color: #75758d; }
+    .chat-icon-btn {
+      width: 38px; height: 38px; border-radius: 13px;
+      border: 1px solid var(--border); background: rgba(255,255,255,0.04);
+      color: #d4d4e4; display: flex; align-items: center; justify-content: center;
+      cursor: pointer; flex-shrink: 0;
+    }
+    .send-btn {
+      width: 40px; height: 40px; border-radius: 13px; border: none;
+      background: linear-gradient(135deg, var(--accent) 0%, #c01538 100%);
+      color: #fff; display: flex; align-items: center; justify-content: center;
+      cursor: pointer; box-shadow: 0 0 18px var(--accent-glow); flex-shrink: 0;
+    }
+
+    /* ================= VIEW 3: WORKSPACES ================= */
+    .ws-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+    .ws-card {
+      text-align: left; border: 1px solid var(--border);
+      background: linear-gradient(160deg, rgba(28,28,40,0.72) 0%, rgba(14,14,22,0.78) 100%);
+      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      border-radius: 22px; padding: 15px; min-height: 128px;
+      display: flex; flex-direction: column; justify-content: space-between;
+      cursor: pointer; transition: transform 0.16s ease, border-color 0.25s ease;
+    }
+    .ws-card:active { transform: scale(0.96); border-color: var(--border-hi); }
+    .ws-icon {
+      width: 40px; height: 40px; border-radius: 13px;
+      display: flex; align-items: center; justify-content: center;
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+    .ic-red { background: rgba(255,46,77,0.16); color: #ff6b81; }
+    .ic-cyan { background: rgba(34,211,238,0.14); color: #67e8f9; }
+    .ic-amber { background: rgba(245,158,11,0.14); color: #fcd34d; }
+    .ic-emerald { background: rgba(16,185,129,0.14); color: #6ee7b7; }
+    .ws-card h3 { margin: 12px 0 3px; font-size: 14px; font-weight: 700; color: #fff; }
+    .ws-card p { margin: 0; font-size: 12px; color: var(--muted); }
+
+    .focus-card {
+      margin-top: 12px; padding: 15px; border-radius: 22px;
+      background: linear-gradient(135deg, var(--accent-soft) 0%, rgba(18,18,28,0.82) 100%);
+      border: 1px solid var(--border-hi);
+      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    }
+    .focus-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+    .focus-badge { font-size: 11px; font-weight: 800; color: var(--accent-2); letter-spacing: 0.06em; }
+    .focus-time { font-size: 11px; color: var(--muted); }
+    .focus-text { margin: 0; font-size: 13px; color: #e2e2f0; line-height: 1.5; }
+
+    /* ================= VIEW 4: NOTIFICATIONS ================= */
+    .notif-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 14px; }
+    .notif-head-left { display: flex; align-items: center; gap: 10px; }
+    .soft-btn {
+      border: 1px solid var(--border-hi); border-radius: 999px; padding: 8px 13px;
+      background: var(--accent-soft); color: #fff;
+      font-size: 11.5px; font-weight: 700; cursor: pointer;
+    }
+    .stack-list { display: flex; flex-direction: column; gap: 10px; }
+    .item-card {
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+      padding: 13px; border-radius: 16px;
+      background: rgba(255,255,255,0.04); border: 1px solid var(--border);
+    }
+    .item-card strong { display: block; font-size: 13.5px; color: #fff; }
+    .item-card p { margin: 3px 0 0; font-size: 12px; color: var(--muted); }
+
+    /* ================= BOTTOM NAVIGATION ================= */
+    .bottom-nav {
+      position: relative; z-index: 20;
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+      padding: 8px 16px max(16px, env(safe-area-inset-bottom));
+      flex-shrink: 0;
+    }
+    .nav-card {
+      border: 1px solid var(--border); background: var(--glass);
+      backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      border-radius: 20px; padding: 10px 6px; min-height: 60px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px;
+      color: #8f8fa6; font-size: 11px; font-weight: 700;
+      cursor: pointer; transition: all 0.22s ease;
+    }
+    .nav-card.active {
+      color: #fff; border-color: var(--border-hi);
+      background: linear-gradient(180deg, var(--accent-soft) 0%, rgba(20,20,30,0.85) 100%);
+      box-shadow: 0 0 22px var(--accent-soft);
+    }
+    .nav-card.active .ico { color: var(--accent-2); }
+    .nav-card:active { transform: scale(0.95); }
+
+    /* ================= DRAWER ================= */
+    .backdrop {
+      position: absolute; inset: 0; z-index: 40;
+      background: rgba(0,0,0,0.58); backdrop-filter: blur(4px);
+      opacity: 0; pointer-events: none; transition: opacity 0.26s ease;
+    }
+    .backdrop.open { opacity: 1; pointer-events: auto; }
+    .drawer {
+      position: absolute; top: 0; left: 0; bottom: 0; z-index: 50;
+      width: 82%; max-width: 310px; padding: max(20px, env(safe-area-inset-top)) 18px 20px;
+      background: rgba(12,12,18,0.96); border-right: 1px solid var(--border);
+      backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+      transform: translateX(-104%); transition: transform 0.32s cubic-bezier(0.22,1,0.36,1);
+      display: flex; flex-direction: column; justify-content: space-between; overflow-y: auto;
+    }
+    .drawer.open { transform: translateX(0); }
+    .drawer-head {
+      display: flex; align-items: center; justify-content: space-between;
+      padding-bottom: 14px; margin-bottom: 14px; border-bottom: 1px solid var(--border);
+    }
+    .drawer-brand { display: flex; align-items: center; gap: 10px; }
+    .drawer-logo {
+      width: 36px; height: 36px; border-radius: 12px; color: #fff;
+      background: linear-gradient(135deg, var(--accent) 0%, #7a0d23 100%);
+      box-shadow: 0 0 18px var(--accent-soft);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .drawer-title { font-size: 14.5px; font-weight: 800; letter-spacing: 0.1em; color: #fff; }
+    .drawer-sub { font-size: 11px; color: var(--muted); }
+    .profile-card {
+      display: flex; align-items: center; gap: 11px; padding: 11px; margin-bottom: 14px;
+      border-radius: 16px; background: var(--accent-soft); border: 1px solid var(--border-hi);
+      cursor: pointer;
+    }
+    .avatar {
+      width: 38px; height: 38px; border-radius: 50%; flex-shrink: 0;
+      background: linear-gradient(135deg, var(--accent), #520817);
+      color: #fff; font-weight: 800; display: flex; align-items: center; justify-content: center;
+    }
+    .drawer-group {
+      background: rgba(255,255,255,0.03); border: 1px solid var(--border);
+      border-radius: 16px; padding: 8px; margin-bottom: 10px;
+    }
+    .drawer-sec {
+      margin: 0 0 4px; padding: 2px 8px; font-size: 10px; font-weight: 800;
+      text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent-2);
+    }
+    .drawer-item {
+      width: 100%; min-height: 40px; display: flex; align-items: center; gap: 11px;
+      padding: 8px 10px; border: none; border-radius: 11px; background: transparent;
+      font-size: 13.5px; font-weight: 600; color: #e6e6f2; cursor: pointer; text-align: left;
+    }
+    .drawer-item .ico-sm { color: var(--accent-2); }
+    .drawer-item:active { background: rgba(255,255,255,0.06); }
+    .lang-row { display: flex; align-items: center; justify-content: space-between; padding: 6px 8px 6px 10px; }
+    .lang-switch { display: flex; gap: 2px; background: rgba(0,0,0,0.4); padding: 2px; border-radius: 999px; border: 1px solid var(--border); }
+    .lang-opt {
+      border: none; border-radius: 999px; padding: 5px 10px; font-size: 11px; font-weight: 700;
+      color: var(--muted); background: transparent; cursor: pointer;
+    }
+    .lang-opt.active { background: var(--accent); color: #fff; }
+    .drawer-footer {
+      padding: 11px; border-radius: 14px; border: 1px solid var(--border);
+      background: rgba(255,255,255,0.03); font-size: 11px; color: var(--muted);
+      display: flex; flex-direction: column; gap: 2px;
+    }
+    .drawer-footer strong { color: #fff; }
+
+    /* ================= BOTTOM SHEET ================= */
+    .sheet-backdrop { z-index: 55; }
+    .sheet {
+      position: absolute; left: 0; right: 0; bottom: 0; z-index: 60;
+      max-height: 78dvh; overflow-y: auto;
+      background: rgba(14,14,22,0.97); border-top: 1px solid var(--border-hi);
+      border-radius: 26px 26px 0 0;
+      padding: 10px 18px max(22px, env(safe-area-inset-bottom));
+      backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+      transform: translateY(105%); transition: transform 0.3s cubic-bezier(0.22,1,0.36,1);
+    }
+    .sheet.open { transform: translateY(0); }
+    .sheet-handle { width: 42px; height: 4px; border-radius: 99px; background: rgba(255,255,255,0.18); margin: 0 auto 10px; }
+    .sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .sheet-head h3 { margin: 0; font-size: 16.5px; font-weight: 800; color: #fff; }
+    .sheet-body { display: flex; flex-direction: column; gap: 10px; }
+    .field-label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+    .field-input {
+      width: 100%; border: 1px solid var(--border); border-radius: 13px;
+      padding: 10px 12px; font-size: 13.5px; background: rgba(255,255,255,0.05);
+      color: #fff; outline: none; font-family: inherit;
+    }
+    .field-input:focus { border-color: var(--accent); }
+    .primary-btn {
+      border: none; border-radius: 13px; padding: 11px 16px;
+      background: linear-gradient(135deg, var(--accent) 0%, #b51232 100%);
+      color: #fff; font-size: 13.5px; font-weight: 700; cursor: pointer;
+      box-shadow: 0 6px 20px -4px var(--accent-glow);
+    }
+    .secondary-btn {
+      border: 1px solid var(--border); border-radius: 12px; padding: 9px 13px;
+      background: rgba(255,255,255,0.06); color: #ececf5;
+      font-size: 12.5px; font-weight: 700; cursor: pointer;
+    }
+    .row-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+    .hint { font-size: 11.5px; color: var(--muted); margin: 0; line-height: 1.45; }
+    details.adv { border: 1px solid var(--border); border-radius: 14px; padding: 10px 12px; background: rgba(255,255,255,0.03); }
+    details.adv summary { font-size: 12.5px; font-weight: 700; color: var(--accent-2); cursor: pointer; }
+    .adv-inner { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+
+    /* Toast */
+    .toast {
+      pointer-events: none; position: absolute; top: 74px; left: 50%; transform: translateX(-50%);
+      z-index: 80; max-width: calc(100% - 36px); padding: 9px 16px; border-radius: 999px;
+      background: rgba(20,20,30,0.94); border: 1px solid var(--border-hi);
+      color: #fff; font-size: 12px; font-weight: 600;
+      opacity: 0; transition: opacity 0.25s ease; text-align: center;
+      box-shadow: 0 8px 28px rgba(0,0,0,0.5);
+    }
+    .toast.show { opacity: 1; }
+
+    ::-webkit-scrollbar { width: 3px; }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.12); border-radius: 99px; }
+  </style>
+</head>
+<body>
+  <div id="app" class="phone-frame">
+    <!-- HEADER -->
+    <header class="topbar">
+      <button id="menuBtn" type="button" class="glass-circle" aria-label="Menu">
+        <svg viewBox="0 0 24 24" class="ico"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+
+      <div class="brand-pill">
+        <span class="brand-dot"></span>
+        <div class="brand-text">
+          <span class="brand-name">ULTRON</span>
+          <span id="brandSub" class="brand-sub">এআই অ্যাসিস্ট্যান্ট</span>
+        </div>
+      </div>
+
+      <button id="notifBtn" type="button" class="glass-circle notif-btn" aria-label="Notifications">
+        <svg viewBox="0 0 24 24" class="ico">
+          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+          <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+        </svg>
+        <span id="notifDot" class="notif-dot"></span>
+      </button>
+    </header>
+
+    <!-- MAIN -->
+    <main class="main-area">
+      <!-- VOICE HOME -->
+      <section id="voiceView" class="view-panel">
+        <div class="greeting-wrap">
+          <h1 id="greeting" class="greeting">হাই Boss</h1>
+          <div class="caption-area">
+            <p id="caption" class="mode-subtitle">শুধু বলুন, আমি শুনছি</p>
+          </div>
+        </div>
+
+        <div class="orb-stage">
+          <div id="orbHalo" class="orb-outer-halo"></div>
+          <button id="orbBtn" type="button" class="orb-btn" aria-label="Talk to Ultron">
+            <span class="orb-ring-glass"></span>
+            <span id="orbArc" class="orb-ring-arc"></span>
+            <canvas id="plasmaCanvas"></canvas>
+          </button>
+        </div>
+
+        <div class="voice-controls">
+          <button id="statusPill" type="button" class="status-pill state-idle">
+            <span class="eq-bars"><i></i><i></i><i></i><i></i><i></i></span>
+            <span id="pillText" class="status-pill-text">বলতে ট্যাপ করুন</span>
+            <span id="stopSq" class="stop-sq hidden"></span>
+          </button>
+          <p id="privacyHint" class="privacy-hint hidden">🔒 সেশন থামালেই মাইক সঙ্গে সঙ্গে বন্ধ হয়</p>
+          <div class="mode-row">
+            <button type="button" class="mode-pill active" data-mode="Assistant">সহকারী</button>
+            <button type="button" class="mode-pill" data-mode="Partner">পার্টনার</button>
+            <button type="button" class="mode-pill" data-mode="Zen">জেন</button>
+            <button type="button" class="mode-pill" data-mode="Hype">হাইপ</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- CHAT -->
+      <section id="chatView" class="view-panel view-hidden">
+        <div class="view-head">
+          <div>
+            <h2 id="chatTitle" class="view-title">চ্যাট</h2>
+            <p id="chatSub" class="view-sub">যেকোনো কিছু বলুন বা লিখুন</p>
+          </div>
+          <span class="status-chip" id="chatBadge">অনলাইন</span>
+        </div>
+        <div id="chatMessages" class="chat-messages"></div>
+        <form id="chatForm" class="chat-bar">
+          <button id="attachBtn" type="button" class="chat-icon-btn" aria-label="Attach">
+            <svg viewBox="0 0 24 24" class="ico-sm"><path d="M12 5v14M5 12h14"/></svg>
+          </button>
+          <input id="chatInput" type="text" placeholder="একটি বার্তা লিখুন..." autocomplete="off" />
+          <button id="chatMicBtn" type="button" class="chat-icon-btn" aria-label="Voice">
+            <svg viewBox="0 0 24 24" class="ico-sm"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/></svg>
+          </button>
+          <button type="submit" class="send-btn" aria-label="Send">
+            <svg viewBox="0 0 24 24" class="ico-sm"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+          </button>
+        </form>
+      </section>
+
+      <!-- WORKSPACES -->
+      <section id="wsView" class="view-panel view-hidden scroll-view">
+        <h2 id="wsTitle" class="view-title">ওয়ার্কস্পেস</h2>
+        <p id="wsSub" class="view-sub">আপনার গোছানো নোট, মেমোরি ও রিমাইন্ডার</p>
+        <div class="ws-grid">
+          <button type="button" class="ws-card" data-ws="notes">
+            <span class="ws-icon ic-red"><svg viewBox="0 0 24 24" class="ico-sm"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></span>
+            <div><h3 id="wsNotes">দ্রুত নোট</h3><p id="wsNotesCount">৩টি নোট</p></div>
+          </button>
+          <button type="button" class="ws-card" data-ws="memories">
+            <span class="ws-icon ic-cyan"><svg viewBox="0 0 24 24" class="ico-sm"><path d="M5 5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16l-7-3.5L5 21V5z"/></svg></span>
+            <div><h3 id="wsMem">সংরক্ষিত মেমোরি</h3><p id="wsMemCount">৪টি মেমোরি</p></div>
+          </button>
+          <button type="button" class="ws-card" data-ws="reminders">
+            <span class="ws-icon ic-amber"><svg viewBox="0 0 24 24" class="ico-sm"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></span>
+            <div><h3 id="wsRem">রিমাইন্ডার</h3><p id="wsRemCount">২টি আসন্ন</p></div>
+          </button>
+          <button type="button" class="ws-card" data-ws="device">
+            <span class="ws-icon ic-emerald"><svg viewBox="0 0 24 24" class="ico-sm"><rect x="7" y="2.5" width="10" height="19" rx="2"/><line x1="10" y1="18.5" x2="14" y2="18.5"/></svg></span>
+            <div><h3 id="wsDev">ডিভাইস</h3><p>84% · Wi-Fi</p></div>
+          </button>
+        </div>
+        <div class="focus-card">
+          <div class="focus-head">
+            <span id="focusTitle" class="focus-badge">আজকের সারসংক্ষেপ</span>
+            <span class="focus-time">এইমাত্র</span>
+          </div>
+          <p id="focusText" class="focus-text">সবকিছু স্বাভাবিক আছে। শুধু বলুন — ফোনের কাজ, নোট, রিমাইন্ডার বা গভীর বিশ্লেষণ Ultron নিজেই গুছিয়ে দেবে।</p>
+        </div>
+      </section>
+
+      <!-- NOTIFICATIONS -->
+      <section id="notifView" class="view-panel view-hidden scroll-view">
+        <div class="notif-head">
+          <div class="notif-head-left">
+            <button id="backNotifBtn" type="button" class="glass-circle sm"><svg viewBox="0 0 24 24" class="ico-sm"><path d="M15 18l-6-6 6-6"/></svg></button>
+            <div><h2 class="view-title" id="notifTitle">নোটিফিকেশন</h2><p class="view-sub" id="notifSub">২টি আসন্ন রিমাইন্ডার</p></div>
+          </div>
+          <button id="markReadBtn" type="button" class="soft-btn">সব পড়া হয়েছে</button>
+        </div>
+        <div id="notifList" class="stack-list"></div>
+      </section>
+    </main>
+
+    <!-- BOTTOM NAV (3 CLEAN GLASS CARDS) -->
+    <nav class="bottom-nav">
+      <button type="button" class="nav-card" data-nav="chat">
+        <svg viewBox="0 0 24 24" class="ico"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        <span id="navChat">চ্যাট</span>
+      </button>
+      <button type="button" class="nav-card active" data-nav="voice">
+        <svg viewBox="0 0 24 24" class="ico"><line x1="5" y1="10" x2="5" y2="14"/><line x1="9" y1="6" x2="9" y2="18"/><line x1="13" y1="3" x2="13" y2="21"/><line x1="17" y1="7" x2="17" y2="17"/><line x1="21" y1="10" x2="21" y2="14"/></svg>
+        <span id="navVoice">বলুন</span>
+      </button>
+      <button type="button" class="nav-card" data-nav="ws">
+        <svg viewBox="0 0 24 24" class="ico"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+        <span id="navWs">ওয়ার্কস্পেস</span>
+      </button>
+    </nav>
+
+    <!-- DRAWER -->
+    <div id="drawerBg" class="backdrop"></div>
+    <aside id="drawer" class="drawer">
+      <div>
+        <div class="drawer-head">
+          <div class="drawer-brand">
+            <span class="drawer-logo"><svg viewBox="0 0 24 24" class="ico-sm"><path d="M12 2L4 7v10l8 5 8-5V7l-8-5z"/></svg></span>
+            <div><div class="drawer-title">ULTRON</div><div class="drawer-sub">Cyber-Luxury Prototype</div></div>
+          </div>
+          <button id="closeDrawerBtn" type="button" class="glass-circle sm"><svg viewBox="0 0 24 24" class="ico-sm"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+        </div>
+
+        <div id="profCard" class="profile-card">
+          <div class="avatar">B</div>
+          <div><strong style="display:block;font-size:13.5px">Boss</strong><span style="font-size:11px;color:var(--muted)">Gemini 4 Live চালিত</span></div>
+        </div>
+
+        <div class="drawer-group">
+          <p class="drawer-sec">প্রধান</p>
+          <button type="button" class="drawer-item" data-dr="new-chat"><svg viewBox="0 0 24 24" class="ico-sm"><path d="M12 4v16m8-8H4"/></svg><span>নতুন চ্যাট</span></button>
+          <button type="button" class="drawer-item" data-dr="translate"><svg viewBox="0 0 24 24" class="ico-sm"><path d="M5 8l6 6M4 14l6-6 2-3M2 5h12M22 22l-5-10-5 10M14 18h6"/></svg><span>লাইভ ট্রান্সলেট</span></button>
+          <button type="button" class="drawer-item" data-dr="screen"><svg viewBox="0 0 24 24" class="ico-sm"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span>লাইভ স্ক্রিন শেয়ার</span></button>
+        </div>
+
+        <div class="drawer-group">
+          <p class="drawer-sec">সেটিংস</p>
+          <div class="lang-row">
+            <span style="font-size:13.5px;font-weight:600;color:#e6e6f2">ভাষা</span>
+            <div class="lang-switch">
+              <button type="button" class="lang-opt active" data-lang="bn">বাংলা</button>
+              <button type="button" class="lang-opt" data-lang="en">EN</button>
+            </div>
+          </div>
+          <button type="button" class="drawer-item" data-dr="settings"><svg viewBox="0 0 24 24" class="ico-sm"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1-2 2-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V20h-2.8v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1-2-2 .1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H4v-2.8h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1 2-2 .1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V4h2.8v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1 2 2-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H20v2.8h-.1a1.6 1.6 0 0 0-1.5 1z"/></svg><span>API ও ভয়েস সেটিংস</span></button>
+          <button type="button" class="drawer-item" data-dr="privacy"><svg viewBox="0 0 24 24" class="ico-sm"><path d="M12 3l8 3.5v5.5c0 4.8-3.4 8.2-8 9.5-4.6-1.3-8-4.7-8-9.5V6.5L12 3z"/></svg><span>নিরাপত্তা ও Voice ID</span></button>
+        </div>
+      </div>
+
+      <div class="drawer-footer">
+        <strong>আপনার ব্যক্তিগত এআই</strong>
+        <span>Ultron v3.0 Concept Prototype</span>
+      </div>
+    </aside>
+
+    <!-- BOTTOM SHEET -->
+    <div id="sheetBg" class="backdrop sheet-backdrop"></div>
+    <div id="sheet" class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-head"><h3 id="sheetTitle">সেটিংস</h3><button id="closeSheetBtn" type="button" class="glass-circle sm"><svg viewBox="0 0 24 24" class="ico-sm"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
+      <div id="sheetBody" class="sheet-body"></div>
+    </div>
+
+    <div id="toast" class="toast"></div>
+  </div>
+
+  <script>
+    (() => {
+      const $ = (id) => document.getElementById(id);
+      let lang = "bn";
+      let view = "voice";
+      let lastView = "voice";
+      let mode = "Assistant";
+      let voiceState = "idle";
+      let demoTimer = null;
+      let toastTimer = null;
+
+      const MODES = {
+        Assistant: { accent: "#ff2e4d", accent2: "#ff6b81", glow: "rgba(255,46,77,0.44)", soft: "rgba(255,46,77,0.14)", hi: "rgba(255,46,77,0.4)", rgb: [[255,46,77],[255,107,129],[180,18,52],[255,215,222]] },
+        Partner:   { accent: "#06b6d4", accent2: "#67e8f9", glow: "rgba(6,182,212,0.44)", soft: "rgba(6,182,212,0.14)", hi: "rgba(34,211,238,0.4)", rgb: [[6,182,212],[103,232,249],[59,130,246],[207,250,254]] },
+        Zen:       { accent: "#10b981", accent2: "#6ee7b7", glow: "rgba(16,185,129,0.42)", soft: "rgba(16,185,129,0.14)", hi: "rgba(110,231,183,0.38)", rgb: [[16,185,129],[110,231,183],[20,184,166],[209,250,229]] },
+        Hype:      { accent: "#f59e0b", accent2: "#fcd34d", glow: "rgba(245,158,11,0.44)", soft: "rgba(245,158,11,0.14)", hi: "rgba(251,191,36,0.4)", rgb: [[245,158,11],[252,211,77],[249,115,22],[254,243,199]] },
+      };
+
+      const TEXT = {
+        bn: {
+          sub: "এআই অ্যাসিস্ট্যান্ট", greet: "হাই Boss",
+          modes: { Assistant: "সহকারী", Partner: "পার্টনার", Zen: "জেন", Hype: "হাইপ" },
+          idleCap: { Assistant: "শুধু বলুন, আমি শুনছি", Partner: "চলুন একসাথে ভাবনা সাজাই", Zen: "শান্ত হোন, ধীরে কথা বলুন", Hype: "আজ দারুণ কিছু করা যাক!" },
+          pill: { idle: "বলতে ট্যাপ করুন", connecting: "সংযোগ হচ্ছে...", listening: "শুনছি...", speaking: "বলছি..." },
+          demoUser: "আজকের আবহাওয়া কেমন আর আমার রিমাইন্ডার কী?",
+          demoAi: "ঢাকায় এখন হালকা রোদ, ২৮°C। আপনার আজ ২টি রিমাইন্ডার আছে — সন্ধ্যা ৬টায় কল আর রাত ৯টায় রিপোর্ট।",
+          welcome: "হাই Boss! আমি Ultron। এই প্রোটোটাইপে অরবে ট্যাপ করে ফ্লুইড প্লাজমা লাইভ ভয়েস অ্যানিমেশন ও নিচের মুডগুলো টেস্ট করুন।",
+          chatReplies: [
+            "বুঝেছি, আমি এটা গুছিয়ে নিচ্ছি।",
+            "টর্চলাইট, রিমাইন্ডার বা গভীর বিশ্লেষণ—যেকোনো কাজের জন্য বলুন।",
+            "একদম পরিষ্কার! আমি মনে রাখলাম।"
+          ],
+          rems: [
+            { title: "টিম কল", time: "সন্ধ্যা ৬:০০" },
+            { title: "রিপোর্ট রিভিউ", time: "রাত ৯:০০" }
+          ]
+        },
+        en: {
+          sub: "AI Assistant", greet: "Hi Boss",
+          modes: { Assistant: "Assistant", Partner: "Partner", Zen: "Zen", Hype: "Hype" },
+          idleCap: { Assistant: "Just speak, I'm listening", Partner: "Let's think it through together", Zen: "Take a breath, speak calmly", Hype: "Let's make something awesome!" },
+          pill: { idle: "Tap to speak", connecting: "Connecting...", listening: "Listening...", speaking: "Speaking..." },
+          demoUser: "How's the weather and what are my reminders?",
+          demoAi: "Clear skies in Dhaka, 28°C. You have 2 reminders today — team call at 6 PM and report review at 9 PM.",
+          welcome: "Hi Boss! I'm Ultron. Tap the fluid plasma orb to preview live states and try switching modes below.",
+          chatReplies: [
+            "Got it — handling that quietly for you.",
+            "Ask for device actions, reminders, or deep analysis anytime.",
+            "Crystal clear. Saved in memory."
+          ],
+          rems: [
+            { title: "Team call", time: "6:00 PM" },
+            { title: "Report review", time: "9:00 PM" }
+          ]
+        }
+      };
+
+      function toast(m) {
+        const el = $("toast"); el.textContent = m; el.classList.add("show");
+        clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
+      }
+
+      function applyMode(m) {
+        mode = MODES[m] ? m : "Assistant";
+        const c = MODES[mode];
+        const r = document.documentElement.style;
+        r.setProperty("--accent", c.accent);
+        r.setProperty("--accent-2", c.accent2);
+        r.setProperty("--accent-glow", c.glow);
+        r.setProperty("--accent-soft", c.soft);
+        r.setProperty("--border-hi", c.hi);
+        document.querySelectorAll(".mode-pill").forEach((b) => b.classList.toggle("active", b.dataset.mode === mode));
+        if (voiceState === "idle") $("caption").textContent = TEXT[lang].idleCap[mode];
+      }
+
+      function setLang(l) {
+        lang = l;
+        const t = TEXT[lang];
+        $("brandSub").textContent = t.sub;
+        $("greeting").textContent = t.greet;
+        $("pillText").textContent = t.pill[voiceState];
+        if (voiceState === "idle") $("caption").textContent = t.idleCap[mode];
+        document.querySelectorAll(".mode-pill").forEach((b) => b.textContent = t.modes[b.dataset.mode]);
+        document.querySelectorAll(".lang-opt").forEach((b) => b.classList.toggle("active", b.dataset.lang === lang));
+        renderNotifs();
+      }
+
+      function setVoiceState(s, capText) {
+        voiceState = s;
+        const pill = $("statusPill");
+        pill.className = "status-pill state-" + s;
+        $("pillText").textContent = TEXT[lang].pill[s];
+        $("stopSq").classList.toggle("hidden", s === "idle");
+        $("privacyHint").classList.toggle("hidden", s === "idle");
+        $("orbHalo").classList.toggle("active", s === "listening" || s === "speaking");
+        $("orbArc").classList.toggle("fast", s === "connecting" || s === "speaking");
+        const cap = $("caption");
+        cap.classList.toggle("caption-live", s !== "idle");
+        cap.textContent = capText || TEXT[lang].idleCap[mode];
+      }
+
+      function toggleVoiceDemo() {
+        clearTimeout(demoTimer);
+        if (voiceState !== "idle") {
+          setVoiceState("idle");
+          return;
+        }
+        setVoiceState("connecting", TEXT[lang].pill.connecting);
+        demoTimer = setTimeout(() => {
+          setVoiceState("listening", TEXT[lang].demoUser);
+          demoTimer = setTimeout(() => {
+            setVoiceState("speaking", TEXT[lang].demoAi);
+            demoTimer = setTimeout(() => setVoiceState("idle"), 4500);
+          }, 2200);
+        }, 900);
+      }
+
+      $("orbBtn").addEventListener("click", toggleVoiceDemo);
+      $("statusPill").addEventListener("click", toggleVoiceDemo);
+      document.querySelectorAll(".mode-pill").forEach((b) => b.addEventListener("click", () => applyMode(b.dataset.mode)));
+
+      function switchView(v) {
+        if (v !== "notif") lastView = v;
+        view = v;
+        const map = { voice: "voiceView", chat: "chatView", ws: "wsView", notif: "notifView" };
+        Object.entries(map).forEach(([k, id]) => $(id).classList.toggle("view-hidden", k !== v));
+        document.querySelectorAll(".nav-card").forEach((b) => b.classList.toggle("active", b.dataset.nav === (v === "notif" ? lastView : v)));
+      }
+      document.querySelectorAll(".nav-card").forEach((b) => b.addEventListener("click", () => switchView(b.dataset.nav)));
+      $("notifBtn").addEventListener("click", () => { renderNotifs(); switchView("notif"); });
+      $("backNotifBtn").addEventListener("click", () => switchView(lastView));
+      $("markReadBtn").addEventListener("click", () => { $("notifDot").classList.add("hidden"); toast(lang === "bn" ? "সব পড়া হয়েছে" : "All marked read"); });
+
+      function renderNotifs() {
+        const list = $("notifList"); list.innerHTML = "";
+        TEXT[lang].rems.forEach((r) => {
+          const d = document.createElement("div"); d.className = "item-card";
+          d.innerHTML = `<div><strong>${r.title}</strong><p>${r.time}</p></div><button class="secondary-btn">${lang === "bn" ? "সম্পন্ন" : "Done"}</button>`;
+          d.querySelector("button").onclick = () => { d.remove(); toast(lang === "bn" ? "সম্পন্ন" : "Done"); };
+          list.appendChild(d);
+        });
+      }
+
+      // Chat
+      function addMsg(role, text) {
+        const wrap = $("chatMessages");
+        const row = document.createElement("div");
+        row.className = "msg-row " + role;
+        if (role === "ai") {
+          const av = document.createElement("div"); av.className = "u-avatar"; av.textContent = "U";
+          row.appendChild(av);
+        }
+        const b = document.createElement("div"); b.className = "bubble " + role; b.textContent = text;
+        if (role === "ai") b.onclick = () => toast(lang === "bn" ? "কপি হয়েছে" : "Copied");
+        row.appendChild(b);
+        wrap.appendChild(row);
+        wrap.scrollTop = wrap.scrollHeight;
+      }
+      addMsg("ai", TEXT.bn.welcome);
+      let rIdx = 0;
+      $("chatForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const txt = $("chatInput").value.trim(); if (!txt) return;
+        $("chatInput").value = "";
+        addMsg("user", txt);
+        const typing = document.createElement("div"); typing.className = "msg-row ai";
+        typing.innerHTML = '<div class="u-avatar">U</div><div class="bubble ai"><span class="typing"><span></span><span></span><span></span></span></div>';
+        $("chatMessages").appendChild(typing);
+        $("chatMessages").scrollTop = $("chatMessages").scrollHeight;
+        setTimeout(() => {
+          typing.remove();
+          addMsg("ai", TEXT[lang].chatReplies[rIdx++ % 3]);
+        }, 750);
+      });
+      $("chatMicBtn").addEventListener("click", () => { switchView("voice"); toggleVoiceDemo(); });
+
+      // Drawer & Sheets
+      const openDrawer = () => { $("drawerBg").classList.add("open"); $("drawer").classList.add("open"); };
+      const closeDrawer = () => { $("drawerBg").classList.remove("open"); $("drawer").classList.remove("open"); };
+      const openSheet = (title, html) => { $("sheetTitle").textContent = title; $("sheetBody").innerHTML = html; $("sheetBg").classList.add("open"); $("sheet").classList.add("open"); };
+      const closeSheet = () => { $("sheetBg").classList.remove("open"); $("sheet").classList.remove("open"); };
+
+      $("menuBtn").addEventListener("click", openDrawer);
+      $("closeDrawerBtn").addEventListener("click", closeDrawer);
+      $("drawerBg").addEventListener("click", closeDrawer);
+      $("closeSheetBtn").addEventListener("click", closeSheet);
+      $("sheetBg").addEventListener("click", closeSheet);
+      document.querySelectorAll(".lang-opt").forEach((b) => b.addEventListener("click", () => setLang(b.dataset.lang)));
+
+      $("attachBtn").addEventListener("click", () => {
+        openSheet(lang === "bn" ? "সংযুক্ত করুন" : "Attach", `
+          <div class="row-btns">
+            <button class="primary-btn" style="flex:1" onclick="this.closest('.sheet').classList.remove('open');document.getElementById('sheetBg').classList.remove('open');">📷 ${lang === "bn" ? "ক্যামেরা" : "Camera"}</button>
+            <button class="secondary-btn" style="flex:1">🖼 ${lang === "bn" ? "গ্যালারি" : "Gallery"}</button>
+            <button class="secondary-btn" style="flex:1">📄 ${lang === "bn" ? "ফাইল" : "File"}</button>
+          </div>
+          <button class="secondary-btn">🖥 ${lang === "bn" ? "লাইভ স্ক্রিন শেয়ার" : "Live Screen Share"}</button>
+        `);
+      });
+
+      document.querySelectorAll("[data-dr]").forEach((b) => {
+        b.addEventListener("click", () => {
+          const a = b.dataset.dr; closeDrawer();
+          if (a === "new-chat") { $("chatMessages").innerHTML = ""; addMsg("ai", TEXT[lang].welcome); switchView("chat"); toast("নতুন চ্যাট"); }
+          else if (a === "translate") openSheet("লাইভ ট্রান্সলেট", `<div class="row-btns"><button class="primary-btn" style="flex:1">বাংলা → EN</button><button class="secondary-btn" style="flex:1">EN → বাংলা</button></div><p class="hint">Gemini 4 Live Translate দিয়ে রিয়েল-টাইম ভয়েস অনুবাদ।</p>`);
+          else if (a === "screen") { switchView("voice"); toast("স্ক্রিন শেয়ার প্রিভিউ"); }
+          else if (a === "settings") openSheet("API ও ভয়েস সেটিংস", `
+            <label class="field-label">Gemini API Key<input type="password" class="field-input" placeholder="AIza..."/></label>
+            <label class="field-label">ভয়েস<select class="field-input"><option>Charon (Deep)</option><option>Fenrir</option><option>Puck</option></select></label>
+            <details class="adv"><summary>উন্নত (অপশনাল এজেন্ট কী)</summary><div class="adv-inner"><input class="field-input" placeholder="NVIDIA API Key"/><input class="field-input" placeholder="OpenRouter API Key"/><input class="field-input" placeholder="Ollama URL"/></div></details>
+            <button class="primary-btn" id="shSave">সংরক্ষণ</button>
+          `), $("shSave").onclick = () => { closeSheet(); toast("সংরক্ষিত"); };
+          else if (a === "privacy") openSheet("নিরাপত্তা ও Voice ID", `<div class="item-card"><div><strong>Owner Lock</strong><p>SHA-256 পিন সুরক্ষা</p></div><button class="secondary-btn">চালু</button></div><div class="item-card"><div><strong>Voice ID</strong><p>ডিভাইসেই সংরক্ষিত</p></div><button class="secondary-btn">🎙 নিন</button></div>`);
+        });
+      });
+
+      document.querySelectorAll(".ws-card").forEach((c) => {
+        c.addEventListener("click", () => {
+          const w = c.dataset.ws;
+          if (w === "notes") openSheet("দ্রুত নোট", `<input class="field-input" placeholder="শিরোনাম"/><textarea rows="2" class="field-input" placeholder="লিখুন..."></textarea><div class="row-btns"><button class="primary-btn" style="flex:1">সংরক্ষণ</button><button class="secondary-btn">🎙 ভয়েস নোট</button></div>`);
+          if (w === "memories") openSheet("সংরক্ষিত মেমোরি", `<div class="item-card"><div><strong>ভাষা পছন্দ</strong><p>বাংলা ও ইংরেজি</p></div></div><div class="item-card"><div><strong>হোম শহর</strong><p>ঢাকা</p></div></div>`);
+          if (w === "reminders") openSheet("রিমাইন্ডার", `<div class="item-card"><div><strong>টিম কল</strong><p>সন্ধ্যা ৬:০০</p></div></div><div class="item-card"><div><strong>রিপোর্ট রিভিউ</strong><p>রাত ৯:০০</p></div></div>`);
+          if (w === "device") openSheet("ডিভাইস", `<div class="row-btns"><button class="secondary-btn">🔦 টর্চ</button><button class="secondary-btn">🔇 মিউট</button><button class="secondary-btn">📳 ভাইব্রেট</button></div><label class="field-label">ভলিউম<input type="range" min="0" max="100" value="65"/></label><label class="field-label">ব্রাইটনেস<input type="range" min="5" max="100" value="70"/></label>`);
+        });
+      });
+
+      // ================= FLUID PLASMA ORB ENGINE (60 FPS) =================
+      const canvas = $("plasmaCanvas");
+      const ctx = canvas.getContext("2d");
+      let cw = 0, ch = 0, dpr = 1, t = 0;
+      const sparks = Array.from({ length: 28 }, (_, i) => ({
+        a: (Math.PI * 2 * i) / 28,
+        r: 0.34 + Math.random() * 0.14,
+        s: 0.004 + Math.random() * 0.008,
+        sz: 1 + Math.random() * 1.8,
+        ph: Math.random() * Math.PI * 2,
+      }));
+
+      function resize() {
+        const rect = canvas.getBoundingClientRect();
+        if (rect.width <= 0) return;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        cw = rect.width; ch = rect.height;
+        canvas.width = Math.round(cw * dpr);
+        canvas.height = Math.round(ch * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      window.addEventListener("resize", resize);
+      setTimeout(resize, 40);
+
+      function drawFluidBlob(cx, cy, baseR, amp, speed, freq1, freq2, phase, fill) {
+        ctx.beginPath();
+        const steps = 96;
+        for (let i = 0; i <= steps; i++) {
+          const ang = (i / steps) * Math.PI * 2;
+          const wave = Math.sin(ang * freq1 + t * speed + phase) * amp
+                     + Math.cos(ang * freq2 - t * speed * 0.8 + phase * 1.3) * (amp * 0.6)
+                     + Math.sin(ang * 2 + t * 0.9) * (amp * 0.25);
+          const rad = baseR + wave;
+          const x = cx + Math.cos(ang) * rad;
+          const y = cy + Math.sin(ang) * rad;
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+        ctx.fillStyle = fill;
+        ctx.fill();
+      }
+
+      function renderPlasma() {
+        if (view === "voice" && cw > 0 && ch > 0) {
+          const energy = voiceState === "speaking" ? 1.0 : voiceState === "listening" ? 0.68 : voiceState === "connecting" ? 0.45 : 0.22;
+          t += 0.018 + energy * 0.036;
+          const cx = cw / 2, cy = ch / 2;
+          const R = Math.min(cw, ch) * 0.31;
+          const pal = MODES[mode].rgb;
+          const [c0, c1, c2, c3] = pal;
+
+          ctx.clearRect(0, 0, cw, ch);
+          ctx.save();
+          ctx.globalCompositeOperation = "lighter";
+
+          // Layer 1: deep outer liquid mantle
+          const g1 = ctx.createRadialGradient(cx, cy, R * 0.1, cx, cy, R * 1.25);
+          g1.addColorStop(0, `rgba(${c2[0]},${c2[1]},${c2[2]},0.75)`);
+          g1.addColorStop(0.65, `rgba(${c0[0]},${c0[1]},${c0[2]},0.38)`);
+          g1.addColorStop(1, "rgba(0,0,0,0)");
+          drawFluidBlob(cx, cy, R * (1.02 + energy * 0.08), 7 + energy * 14, 1.0, 3, 5, 0.2, g1);
+
+          // Layer 2: mid swirling plasma wave
+          const g2 = ctx.createRadialGradient(cx - Math.sin(t) * 14, cy + Math.cos(t * 0.8) * 12, R * 0.05, cx, cy, R * 1.08);
+          g2.addColorStop(0, `rgba(${c1[0]},${c1[1]},${c1[2]},0.85)`);
+          g2.addColorStop(0.55, `rgba(${c0[0]},${c0[1]},${c0[2]},0.55)`);
+          g2.addColorStop(1, "rgba(0,0,0,0)");
+          drawFluidBlob(cx, cy, R * (0.9 + energy * 0.06), 6 + energy * 12, -1.35, 4, 6, 1.9, g2);
+
+          // Layer 3: bright harmonic filament core
+          const g3 = ctx.createRadialGradient(cx + Math.cos(t * 1.2) * 8, cy - Math.sin(t) * 8, 2, cx, cy, R * 0.82);
+          g3.addColorStop(0, `rgba(${c3[0]},${c3[1]},${c3[2]},0.95)`);
+          g3.addColorStop(0.4, `rgba(${c1[0]},${c1[1]},${c1[2]},0.62)`);
+          g3.addColorStop(1, "rgba(0,0,0,0)");
+          drawFluidBlob(cx, cy, R * (0.68 + energy * 0.08), 4 + energy * 9, 1.7, 5, 3, 3.6, g3);
+
+          // Orbiting specular energy sparks
+          sparks.forEach((p) => {
+            p.a += p.s * (1 + energy * 2.2);
+            const rr = Math.min(cw, ch) * (p.r + Math.sin(t * 1.4 + p.ph) * 0.03 * (1 + energy));
+            const sx = cx + Math.cos(p.a) * rr;
+            const sy = cy + Math.sin(p.a) * rr;
+            ctx.fillStyle = `rgba(${c3[0]},${c3[1]},${c3[2]},${0.35 + energy * 0.45})`;
+            ctx.beginPath(); ctx.arc(sx, sy, p.sz, 0, Math.PI * 2); ctx.fill();
+          });
+
+          ctx.restore();
+
+          // Dark obsidian glass core eye reflection
+          const eye = ctx.createRadialGradient(cx, cy - R * 0.14, R * 0.04, cx, cy, R * 0.56);
+          eye.addColorStop(0, `rgba(255,255,255,${0.35 + energy * 0.2})`);
+          eye.addColorStop(0.45, `rgba(${c0[0]},${c0[1]},${c0[2]},0.18)`);
+          eye.addColorStop(1, "rgba(0,0,0,0)");
+          ctx.fillStyle = eye;
+          ctx.beginPath(); ctx.arc(cx, cy, R * 0.56, 0, Math.PI * 2); ctx.fill();
+        }
+        requestAnimationFrame(renderPlasma);
+      }
+      requestAnimationFrame(renderPlasma);
+    })();
+  </script>
+</body>
+</html>

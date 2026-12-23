@@ -1,0 +1,26 @@
+# Keystores & secrets (NEVER commit)
+android/keystore/
+android/keystore.properties
+*.jks
+*.keystore
+.env
+config.json
+
+# Android / Gradle build outputs
+android/build/
+android/app/build/
+android/.gradle/
+android/local.properties
+*.apk
+*.aab
+
+# Python / OS / IDE
+__pycache__/
+*.pyc
+*.pyo
+*.db
+*.sqlite
+*.sqlite3
+.DS_Store
+.idea/
+*.iml

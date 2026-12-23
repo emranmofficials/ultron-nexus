@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Ultron AI</string>
+    <string name="pilot_service_desc">Allows Ultron AI Pilot mode to read visible button names (never password fields) and perform taps/scrolls when you ask.</string>
+</resources>

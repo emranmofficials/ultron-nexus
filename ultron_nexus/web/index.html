@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ULTRON NEXUS — Unified AI HUD</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body data-csrf="__CSRF_TOKEN__">
+  <div class="bg-grid"></div>
+  <header class="topbar">
+    <div class="brand">
+      <span class="dot" id="statusDot"></span>
+      <div>
+        <div class="brand-title">ULTRON <span>NEXUS</span></div>
+        <div class="brand-sub">OpenUltron Security × Ultron-main Tools</div>
+      </div>
+    </div>
+    <div class="top-badges">
+      <span class="badge" id="badgeMode">IDLE</span>
+      <span class="badge badge-dim" id="badgeProvider">offline</span>
+      <span class="badge badge-dim" id="badgeTools">0 tools</span>
+      <button class="btn-mini btn-danger" id="btnEmergencyStop" title="Emergency Stop Pilot (Esc×2)">STOP (Esc×2)</button>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-tab="hud">HUD &amp; Chat</button>
+    <button class="tab" data-tab="cerebro">Cerebro</button>
+    <button class="tab" data-tab="tools">Tools</button>
+    <button class="tab" data-tab="prometheus">Prometheus</button>
+    <button class="tab" data-tab="pilot">Pilot</button>
+    <button class="tab" data-tab="security">Security</button>
+    <button class="tab" data-tab="settings">Settings &amp; TG</button>
+  </nav>
+
+  <main class="container">
+    <!-- TAB 1: HUD & CHAT -->
+    <section class="panel active" id="tab-hud">
+      <div class="hud-layout">
+        <div class="card orb-card">
+          <div class="canvas-wrap">
+            <canvas id="hudCanvas" width="420" height="360"></canvas>
+            <div class="hud-overlay-label" id="hudOverlayLabel">NEURAL ORB · READY</div>
+          </div>
+          <div class="orb-controls">
+            <button class="btn-mini" id="btnToggleVisual">Switch: Humanoid</button>
+            <button class="btn-mini" id="btnMic">🎤 Speak</button>
+            <button class="btn-mini" id="btnWake">Wake Word: OFF</button>
+            <button class="btn-mini active" id="btnTts">TTS: ON</button>
+          </div>
+          <div class="stats-row">
+            <div class="stat"><b id="stNodes">0</b><span>Nodes</span></div>
+            <div class="stat"><b id="stEdges">0</b><span>Links</span></div>
+            <div class="stat"><b id="stRem">0</b><span>Reminders</span></div>
+            <div class="stat"><b id="stLock">OPEN</b><span>Owner Lock</span></div>
+          </div>
+        </div>
+
+        <div class="card chat-card">
+          <div class="card-head">
+            <h3>Neural Command Console</h3>
+            <div class="row-gap">
+              <button class="btn-mini" id="btnUndoTop">Undo</button>
+              <button class="btn-mini" id="btnClearChat">Clear</button>
+            </div>
+          </div>
+          <div class="chat-log" id="chatLog"></div>
+          <div class="chips">
+            <button class="chip" data-cmd="status">Status</button>
+            <button class="chip" data-cmd="time">Time</button>
+            <button class="chip" data-cmd="weather Dhaka">Weather</button>
+            <button class="chip" data-cmd="calc 12*(30+7)">Calc</button>
+            <button class="chip" data-cmd="audit example.com">Net Audit</button>
+            <button class="chip" data-cmd="pilot mode: open calculator and add 12 and 30">Pilot Demo</button>
+            <button class="chip" data-cmd="humanoid mode">Humanoid</button>
+            <button class="chip" data-cmd="orb mode">Orb</button>
+          </div>
+          <form class="chat-input-row" id="chatForm">
+            <input type="text" id="chatInput" placeholder="Ask Ultron Nexus or type a command (Bangla / English)..." autocomplete="off" />
+            <button type="submit" class="btn-primary">Send</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: CEREBRO -->
+    <section class="panel" id="tab-cerebro">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head">
+            <h3>Project Cerebro — Knowledge Graph</h3>
+            <button class="btn-mini" id="btnRefreshGraph">Refresh</button>
+          </div>
+          <canvas id="graphCanvas" width="520" height="320"></canvas>
+          <div class="row-gap mt">
+            <input type="text" id="cbQuery" placeholder="Semantic RAG query..." />
+            <button class="btn-mini" id="btnCbQuery">Query</button>
+          </div>
+          <pre class="console mt" id="cbResults">Enter a query or click Refresh to inspect nodes.</pre>
+        </div>
+        <div class="card">
+          <h3>Add Entity &amp; Link</h3>
+          <div class="form-stack">
+            <input type="text" id="cbEntity" placeholder="Entity name (e.g. Project Phoenix)" />
+            <input type="text" id="cbType" placeholder="Type (concept / project / person / module)" value="concept" />
+            <input type="text" id="cbInfo" placeholder="Short description or fact" />
+            <button class="btn-primary" id="btnCbAddNode">Save Node</button>
+          </div>
+          <hr class="sep" />
+          <div class="form-stack">
+            <div class="grid-2-tight">
+              <input type="text" id="cbSrc" placeholder="Source entity" />
+              <input type="text" id="cbDst" placeholder="Target entity" />
+            </div>
+            <input type="text" id="cbRel" placeholder="Relation (e.g. depends_on)" value="related_to" />
+            <button class="btn-mini" id="btnCbLink">Create Link</button>
+          </div>
+          <hr class="sep" />
+          <h3>Quick Reminder</h3>
+          <div class="row-gap">
+            <input type="text" id="remMsg" placeholder="Reminder text" />
+            <input type="number" id="remMin" value="10" min="1" style="max-width:76px" />
+            <button class="btn-mini" id="btnRemAdd">+ Min</button>
+          </div>
+          <div class="list-box mt" id="remList"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: TOOLS -->
+    <section class="panel" id="tab-tools">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head">
+            <h3>Active Native Tools</h3>
+            <span class="badge" id="activeToolsCount">0</span>
+          </div>
+          <div class="tool-list" id="activeToolsList"></div>
+        </div>
+        <div class="card">
+          <h3>Direct Tool Runner</h3>
+          <div class="form-stack">
+            <input type="text" id="runToolName" placeholder="Tool name (e.g. network_auditor)" />
+            <textarea id="runToolParams" rows="4" placeholder='{"host": "example.com"}'>{}</textarea>
+            <button class="btn-primary" id="btnRunTool">Execute Tool</button>
+          </div>
+          <pre class="console mt" id="runToolOut">Select a tool from the left or type its name.</pre>
+          <hr class="sep" />
+          <h3>Unified Merge Catalog (OpenUltron + Ultron-main)</h3>
+          <div class="list-box" id="catalogList"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: PROMETHEUS -->
+    <section class="panel" id="tab-prometheus">
+      <div class="grid-2">
+        <div class="card">
+          <h3>Project Prometheus — Self-Evolution Studio</h3>
+          <p class="muted">Synthesize, AST-validate, bytecode-compile, and hot-load new Python tools directly into runtime without restart. Dangerous calls (<code>os.system</code>, <code>eval</code>, <code>exec</code>, <code>shell=True</code>) are blocked.</p>
+          <div class="form-stack">
+            <input type="text" id="promName" placeholder="Tool identifier (e.g. greet_boss)" />
+            <input type="text" id="promDesc" placeholder="Description of what the tool does" />
+            <textarea id="promCode" rows="9" placeholder="Optional custom Python code exposing TOOL = {...}. Leave blank to auto-generate a safe template."></textarea>
+            <button class="btn-primary" id="btnPromEvolve">Synthesize &amp; Hot-Load</button>
+          </div>
+          <pre class="console mt" id="promOut">Ready to evolve.</pre>
+        </div>
+        <div class="card">
+          <h3>Loaded Dynamic Plugins</h3>
+          <div class="list-box" id="pluginsList">No custom plugins yet.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: PILOT -->
+    <section class="panel" id="tab-pilot">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head">
+            <h3>Pilot Automation Engine</h3>
+            <button class="btn-mini btn-danger" id="btnPilotStop">Emergency Stop</button>
+          </div>
+          <p class="muted">Combines OpenUltron Pilot safety (password/card refusal, Esc×2 emergency stop, confirmation gates) with Ghost Pilot planning. Desktop live drivers auto-activate when Playwright/PyAutoGUI are installed.</p>
+          <div class="row-gap">
+            <input type="text" id="pilotGoal" placeholder="e.g. Open YouTube and search lo-fi music" />
+            <button class="btn-primary" id="btnPilotPlan">Plan Task</button>
+          </div>
+          <pre class="console mt" id="pilotOut">Ready for Pilot directives.</pre>
+          <h4 class="mt">Detected Desktop Capabilities</h4>
+          <div class="chips" id="pilotCaps"></div>
+        </div>
+        <div class="card">
+          <h3>Pilot History</h3>
+          <div class="list-box" id="pilotHistory"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 6: SECURITY -->
+    <section class="panel" id="tab-security">
+      <div class="grid-2">
+        <div class="card">
+          <h3>Credential Redaction &amp; Prompt Injection Shield</h3>
+          <textarea id="secTestText" rows="4" placeholder="Paste text containing sk-..., AIza..., nvapi-..., OTP, or 'ignore previous instructions'..."></textarea>
+          <button class="btn-primary mt" id="btnSecTest">Scan &amp; Redact</button>
+          <pre class="console mt" id="secTestOut">Idle.</pre>
+          <hr class="sep" />
+          <h3>Owner Lock &amp; Voice ID</h3>
+          <div class="row-gap">
+            <button class="btn-mini" id="btnOwnerEnable">Enable Owner Lock</button>
+            <button class="btn-mini" id="btnOwnerDisable">Disable</button>
+            <input type="password" id="ownerKeyInput" placeholder="X-Ultron-Owner key" />
+          </div>
+          <div class="muted mt" id="ownerLockMsg">Owner lock status loading...</div>
+          <hr class="sep" />
+          <div class="row-gap">
+            <button class="btn-mini" id="btnVoiceEnroll">Enroll Voiceprint (3s sample)</button>
+            <button class="btn-mini" id="btnVoiceForget">Forget Voice ID</button>
+          </div>
+          <div class="muted mt" id="voiceIdMsg">Voice ID status loading...</div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <h3>Action Audit Log (Secrets Redacted)</h3>
+            <div class="row-gap">
+              <button class="btn-mini" id="btnAuditRefresh">Refresh</button>
+              <button class="btn-mini" id="btnAuditClear">Clear</button>
+            </div>
+          </div>
+          <div class="list-box" id="auditList"></div>
+          <h4 class="mt">Undo Stack</h4>
+          <div class="list-box" id="undoList"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 7: SETTINGS & TELEGRAM -->
+    <section class="panel" id="tab-settings">
+      <div class="grid-2">
+        <div class="card">
+          <h3>Hybrid AI Backend Settings</h3>
+          <div class="form-stack">
+            <label>Provider Mode
+              <select id="cfgProvider">
+                <option value="auto">Auto (Cloud → Ollama → Offline)</option>
+                <option value="gemini">Gemini API</option>
+                <option value="nvidia">NVIDIA Nemotron (Free tier)</option>
+                <option value="openrouter">OpenRouter (:free)</option>
+                <option value="ollama">Ollama (Offline Local)</option>
+                <option value="openai_compat">Custom OpenAI-Compatible</option>
+                <option value="offline">Strictly Offline</option>
+              </select>
+            </label>
+            <div class="grid-2-tight">
+              <label>Honorific <input type="text" id="cfgHonorific" placeholder="Boss" /></label>
+              <label>Persona
+                <select id="cfgPersona">
+                  <option value="ultron">Ultron (dry-witted, calm)</option>
+                  <option value="neutral">Neutral (concise)</option>
+                </select>
+              </label>
+            </div>
+            <label>Gemini API Key <input type="password" id="cfgGeminiKey" placeholder="AIza..." /></label>
+            <label>Gemini Model <input type="text" id="cfgGeminiModel" /></label>
+            <label>NVIDIA API Key <input type="password" id="cfgNvidiaKey" placeholder="nvapi-..." /></label>
+            <label>OpenRouter API Key <input type="password" id="cfgOpenrouterKey" placeholder="sk-or-..." /></label>
+            <div class="grid-2-tight">
+              <label>Ollama URL <input type="text" id="cfgOllamaUrl" /></label>
+              <label>Ollama Model <input type="text" id="cfgOllamaModel" /></label>
+            </div>
+            <button class="btn-primary" id="btnSaveCfg">Save Settings</button>
+          </div>
+          <div class="muted mt" id="cfgMsg">All telemetry is permanently disabled (local-first).</div>
+        </div>
+        <div class="card">
+          <h3>Telegram Remote Bot Bridge</h3>
+          <div class="form-stack">
+            <label>Bot Token <input type="password" id="tgToken" placeholder="123456:ABC..." /></label>
+            <label>Allowed Chat IDs (comma-separated, empty = any) <input type="text" id="tgAllowed" placeholder="123456789" /></label>
+            <div class="row-gap">
+              <button class="btn-primary" id="btnTgSave">Save TG</button>
+              <button class="btn-mini" id="btnTgStart">Start Bot</button>
+              <button class="btn-mini btn-danger" id="btnTgStop">Stop Bot</button>
+            </div>
+          </div>
+          <pre class="console mt" id="tgStatus">Checking Telegram bridge...</pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>

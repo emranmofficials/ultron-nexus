@@ -1,0 +1,19 @@
+Ultron Nexus — Unified Personal AI Assistant
+==============================================
+
+Combines architecture, security patterns, and features from:
+
+1. OpenUltron (https://github.com/codeWithNitish01/OpenUltron)
+   Copyright 2026 Nitish — Apache License 2.0
+   Derivative of OpenJarvis (https://github.com/open-jarvis/OpenJarvis),
+   Hazy Research & Scaling Intelligence Lab, Stanford University.
+   Reused/adapted concepts: Owner Lock, Credential Stripper, Prompt Injection
+   Scanner, Voice ID owner-lock workflow, Pilot safety rules (password refusal,
+   confirmation gates, Esc×2 emergency stop), local-first 127.0.0.1 defaults,
+   telemetry permanently disabled.
+
+2. Ultron-main (https://github.com/AbuZar-Ansarii/Ultron)
+   Reused/adapted concepts: Auto-discovery ActionRegistry & hot-loading,
+   Project Cerebro Knowledge Graph + cosine RAG, Project Prometheus AST-checked
+   self-evolution synthesizer, Project Chronos status/fatigue monitoring,
+   Network Auditor, shared thread-safe Undo stack, Workspace Matrix presets.

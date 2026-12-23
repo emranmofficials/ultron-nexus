@@ -1,0 +1,33 @@
+{
+  "app_name": "Ultron Nexus",
+  "honorific": "Boss",
+  "persona_mode": "ultron",
+  "server": {
+    "host": "127.0.0.1",
+    "port": 8765
+  },
+  "ai": {
+    "provider": "auto",
+    "gemini_api_key": "",
+    "gemini_model": "gemini-2.0-flash",
+    "nvidia_api_key": "",
+    "nvidia_model": "nvidia/llama-3.1-nemotron-70b-instruct",
+    "openrouter_api_key": "",
+    "openrouter_model": "meta-llama/llama-3.3-70b-instruct:free",
+    "ollama_url": "http://127.0.0.1:11434",
+    "ollama_model": "qwen3.5:2b"
+  },
+  "security": {
+    "redact_secrets_before_cloud": true,
+    "scan_prompt_injection": true,
+    "require_confirm_for_risky": true,
+    "voice_id_threshold": 0.78,
+    "block_password_typing_in_pilot": true
+  },
+  "telegram": {
+    "enabled": false,
+    "bot_token": "",
+    "allowed_chat_ids": []
+  },
+  "telemetry_enabled": false
+}

@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>ULTRON — Flagship Prototype v2</title>
+  <style>
+    :root {
+      --bg: #060609;
+      --surface: rgba(18, 18, 25, 0.72);
+      --surface-solid: #111118;
+      --surface-hi: rgba(255, 255, 255, 0.045);
+      --hairline: rgba(255, 255, 255, 0.08);
+      --specular: rgba(255, 255, 255, 0.14);
+      --ink: #f4f5f8;
+      --ink-dim: #9195a8;
+      --ink-faint: #5f6375;
+      --accent: #e11d48;
+      --accent-soft: #fb7185;
+      --aura: rgba(225, 29, 72, 0.28);
+      --tint: rgba(225, 29, 72, 0.11);
+      --radius-lg: 24px;
+      --radius-md: 18px;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      background: #030305;
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Plus Jakarta Sans", "Hind Siliguri", "Noto Sans Bengali", "Segoe UI", Roboto, sans-serif;
+      display: flex; align-items: center; justify-content: center;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .hidden { display: none !important; }
+
+    .device {
+      position: relative;
+      width: 100%; height: 100dvh; max-width: 430px;
+      display: flex; flex-direction: column;
+      overflow: hidden;
+      background:
+        radial-gradient(ellipse 90% 48% at 50% 42%, var(--aura) 0%, rgba(12,12,18,0.4) 52%, transparent 78%),
+        linear-gradient(180deg, #0b0b11 0%, #060609 55%, #050507 100%);
+      transition: background 0.7s ease;
+    }
+
+    /* Micro noise film texture for true hardware polish */
+    .device::after {
+      content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 0;
+      opacity: 0.025;
+      background-image: radial-gradient(rgba(255,255,255,0.9) 0.5px, transparent 0.5px);
+      background-size: 3px 3px;
+    }
+
+    .ico { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+    .ico-sm { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+
+    /* ================= MINIMAL HEADER ================= */
+    .topbar {
+      position: relative; z-index: 20;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: max(18px, env(safe-area-inset-top)) 20px 10px;
+      flex-shrink: 0;
+    }
+    .icon-btn {
+      width: 40px; height: 40px; border-radius: 50%;
+      border: 1px solid var(--hairline);
+      background: rgba(255,255,255,0.03);
+      backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      color: var(--ink); display: flex; align-items: center; justify-content: center;
+      cursor: pointer; position: relative;
+      transition: background 0.2s, border-color 0.2s, transform 0.15s;
+    }
+    .icon-btn:active { transform: scale(0.92); background: rgba(255,255,255,0.08); }
+    .notif-pip {
+      position: absolute; top: 9px; right: 10px; width: 6px; height: 6px;
+      border-radius: 50%; background: var(--accent);
+      box-shadow: 0 0 8px var(--accent);
+    }
+
+    .wordmark {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 12.5px; font-weight: 700; letter-spacing: 0.22em; color: var(--ink);
+    }
+    .wm-dot {
+      width: 6px; height: 6px; border-radius: 50%; background: var(--accent);
+      box-shadow: 0 0 10px var(--accent);
+      animation: breathe 2.8s ease-in-out infinite;
+    }
+    @keyframes breathe { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+    /* ================= VIEWS ================= */
+    .stage-wrap { position: relative; z-index: 2; flex: 1; overflow: hidden; }
+    .view {
+      height: 100%; width: 100%;
+      transition: opacity 0.28s ease, transform 0.3s cubic-bezier(0.22,1,0.36,1);
+    }
+    .view.hidden-v { opacity: 0; transform: translateY(10px); pointer-events: none; position: absolute; inset: 0; }
+
+    /* ================= VIEW 1: VOICE HOME ================= */
+    #voiceView {
+      display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+      padding: 8px 22px 14px;
+    }
+    .hero-head { text-align: center; width: 100%; }
+    .eyebrow {
+      font-size: 11px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase;
+      color: var(--ink-faint); margin: 0 0 6px;
+    }
+    .greeting {
+      margin: 0; font-size: clamp(26px, 7vw, 30px); font-weight: 700;
+      letter-spacing: -0.025em; color: #fff; line-height: 1.18;
+    }
+    .caption-box {
+      margin: 10px auto 0; max-width: 310px; min-height: 44px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .caption {
+      margin: 0; font-size: 13.5px; line-height: 1.48; color: var(--ink-dim);
+      text-align: center; font-weight: 450; transition: color 0.3s ease;
+    }
+    .caption.live { color: #fff; }
+
+    /* Sculpted Liquid Plasma Sphere */
+    .orb-zone {
+      position: relative; width: 100%; display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+    }
+    .orb-ambient {
+      position: absolute; width: 280px; height: 280px; border-radius: 50%;
+      background: radial-gradient(circle, var(--aura) 0%, transparent 64%);
+      filter: blur(36px); opacity: 0.68; pointer-events: none;
+      transition: transform 0.6s ease, opacity 0.6s ease;
+    }
+    .orb-ambient.speaking { transform: scale(1.18); opacity: 1; }
+    .orb-trigger {
+      position: relative; width: clamp(210px, min(64vw, 36dvh), 270px);
+      height: clamp(210px, min(64vw, 36dvh), 270px);
+      border: none; padding: 0; background: transparent; border-radius: 50%;
+      cursor: pointer; transition: transform 0.35s cubic-bezier(0.22,1,0.36,1);
+    }
+    .orb-trigger:active { transform: scale(0.95); }
+    #orbCanvas { width: 100%; height: 100%; display: block; border-radius: 50%; }
+    .orb-glass-shell {
+      position: absolute; inset: 4px; border-radius: 50%; pointer-events: none;
+      border: 1px solid rgba(255,255,255,0.09);
+      box-shadow:
+        inset 0 1px 0 rgba(255,255,255,0.18),
+        inset 0 -18px 34px rgba(0,0,0,0.45),
+        0 26px 50px -18px rgba(0,0,0,0.85);
+    }
+    .orb-floor {
+      width: 120px; height: 14px; border-radius: 50%; margin-top: 8px;
+      background: radial-gradient(ellipse, var(--aura) 0%, transparent 72%);
+      filter: blur(8px); opacity: 0.65; pointer-events: none;
+    }
+
+    /* Controls Stack */
+    .voice-bottom { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+    .action-cluster {
+      display: flex; align-items: center; justify-content: center; gap: 14px;
+    }
+    .side-ctrl {
+      width: 44px; height: 44px; border-radius: 50%;
+      border: 1px solid var(--hairline); background: var(--surface);
+      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      color: var(--ink-dim); display: flex; align-items: center; justify-content: center;
+      cursor: pointer; transition: color 0.2s, border-color 0.2s, transform 0.15s;
+    }
+    .side-ctrl:active { transform: scale(0.92); color: #fff; }
+    .main-pill {
+      height: 50px; padding: 0 24px; border-radius: 999px;
+      border: 1px solid var(--specular);
+      background: linear-gradient(180deg, rgba(32,32,44,0.92) 0%, rgba(16,16,24,0.96) 100%);
+      backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+      box-shadow: 0 14px 34px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.12), 0 0 24px var(--tint);
+      color: #fff; font-size: 13.5px; font-weight: 600; letter-spacing: 0.01em;
+      display: flex; align-items: center; gap: 11px; cursor: pointer;
+      transition: transform 0.15s, border-color 0.3s;
+    }
+    .main-pill:active { transform: scale(0.95); }
+    .eq { display: flex; align-items: center; gap: 2.5px; height: 16px; }
+    .eq i {
+      display: block; width: 2.5px; height: 5px; border-radius: 99px;
+      background: linear-gradient(180deg, var(--accent-soft), var(--accent));
+    }
+    .main-pill.live .eq i { animation: eqMove 0.62s ease-in-out infinite alternate; }
+    .eq i:nth-child(2) { animation-delay: 0.12s; }
+    .eq i:nth-child(3) { animation-delay: 0.24s; }
+    .eq i:nth-child(4) { animation-delay: 0.08s; }
+    .eq i:nth-child(5) { animation-delay: 0.28s; }
+    @keyframes eqMove { from { height: 4px; opacity: 0.5; } to { height: 16px; opacity: 1; } }
+    .stop-dot { width: 9px; height: 9px; border-radius: 2px; background: var(--accent-soft); }
+
+    /* Sleek Segmented Mode Bar */
+    .seg-bar {
+      position: relative; width: 100%; max-width: 340px; padding: 4px;
+      border-radius: 999px; background: rgba(255,255,255,0.035);
+      border: 1px solid var(--hairline);
+      display: grid; grid-template-columns: repeat(4, 1fr);
+    }
+    .seg-thumb {
+      position: absolute; top: 4px; bottom: 4px; left: 4px;
+      width: calc((100% - 8px) / 4); border-radius: 999px;
+      background: rgba(255,255,255,0.09);
+      border: 1px solid var(--specular);
+      box-shadow: 0 2px 12px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.12);
+      transition: transform 0.32s cubic-bezier(0.22,1,0.36,1);
+      pointer-events: none;
+    }
+    .seg-btn {
+      position: relative; z-index: 1; height: 34px; border: none; background: transparent;
+      color: var(--ink-dim); font-size: 12px; font-weight: 600; cursor: pointer;
+      transition: color 0.25s;
+    }
+    .seg-btn.active { color: #fff; }
+
+    /* ================= VIEW 2: EDITORIAL CHAT ================= */
+    #chatView { display: flex; flex-direction: column; padding: 4px 18px 12px; }
+    .chat-meta { text-align: center; margin-bottom: 12px; }
+    .date-chip {
+      display: inline-block; font-size: 10.5px; font-weight: 600; letter-spacing: 0.08em;
+      text-transform: uppercase; color: var(--ink-faint);
+      padding: 4px 12px; border-radius: 999px; background: rgba(255,255,255,0.03);
+      border: 1px solid var(--hairline);
+    }
+    .msgs { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; padding-bottom: 14px; }
+    .msg-u {
+      align-self: flex-end; max-width: 80%;
+      padding: 11px 15px; font-size: 14px; line-height: 1.48;
+      background: linear-gradient(135deg, var(--accent) 0%, #9f1239 100%);
+      color: #fff; border-radius: 20px 20px 5px 20px;
+      box-shadow: 0 8px 24px -8px var(--aura);
+    }
+    .msg-a {
+      align-self: flex-start; max-width: 90%;
+      padding: 2px 0 2px 14px; font-size: 14.5px; line-height: 1.62; color: #e8e9f2;
+      border-left: 2px solid var(--accent);
+      cursor: pointer;
+    }
+    .msg-a small { display: block; margin-top: 6px; font-size: 11px; color: var(--ink-faint); }
+
+    .chat-dock {
+      display: flex; align-items: center; gap: 6px; padding: 6px;
+      border-radius: 999px; background: var(--surface-solid);
+      border: 1px solid var(--specular);
+      box-shadow: 0 12px 32px rgba(0,0,0,0.55);
+      flex-shrink: 0;
+    }
+    .chat-dock input {
+      flex: 1; min-width: 0; border: none; background: transparent;
+      color: #fff; font-size: 14px; padding: 8px 4px; outline: none; font-family: inherit;
+    }
+    .chat-dock input::placeholder { color: var(--ink-faint); }
+    .dock-ic {
+      width: 38px; height: 38px; border-radius: 50%; border: none;
+      background: rgba(255,255,255,0.05); color: var(--ink-dim);
+      display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;
+    }
+    .dock-send {
+      width: 38px; height: 38px; border-radius: 50%; border: none;
+      background: var(--accent); color: #fff;
+      display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;
+      box-shadow: 0 0 16px var(--aura);
+    }
+
+    /* ================= VIEW 3: BENTO SPACE ================= */
+    #spaceView { overflow-y: auto; padding: 6px 18px 18px; }
+    .space-hdr { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .space-hdr h2 { margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -0.02em; }
+    .space-hdr p { margin: 2px 0 0; font-size: 12.5px; color: var(--ink-dim); }
+    .ring-badge {
+      width: 46px; height: 46px; border-radius: 50%;
+      background: conic-gradient(var(--accent) 68%, rgba(255,255,255,0.08) 0);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .ring-badge span {
+      width: 38px; height: 38px; border-radius: 50%; background: #0c0c12;
+      font-size: 11px; font-weight: 700; color: #fff;
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    .bento { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; }
+    .b-card {
+      text-align: left; border: 1px solid var(--hairline);
+      background: linear-gradient(165deg, rgba(24,24,33,0.82) 0%, rgba(13,13,19,0.9) 100%);
+      border-radius: var(--radius-lg); padding: 16px;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.06);
+      cursor: pointer; transition: transform 0.16s, border-color 0.25s;
+      color: var(--ink);
+    }
+    .b-card:active { transform: scale(0.97); border-color: var(--specular); }
+    .b-wide {
+      grid-column: span 2;
+      background: linear-gradient(135deg, var(--tint) 0%, rgba(16,16,24,0.94) 68%);
+      border-color: rgba(255,255,255,0.12);
+      position: relative; overflow: hidden;
+    }
+    .b-wide::before {
+      content: ""; position: absolute; left: 0; top: 18px; bottom: 18px; width: 3px;
+      border-radius: 99px; background: var(--accent); box-shadow: 0 0 12px var(--accent);
+    }
+    .b-label { font-size: 10.5px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent-soft); }
+    .b-wide h3 { margin: 8px 0 4px; font-size: 16.5px; font-weight: 700; letter-spacing: -0.01em; }
+    .b-wide p { margin: 0; font-size: 12.5px; color: var(--ink-dim); line-height: 1.45; }
+    .b-ico {
+      width: 34px; height: 34px; border-radius: 11px;
+      background: rgba(255,255,255,0.05); border: 1px solid var(--hairline);
+      display: flex; align-items: center; justify-content: center; margin-bottom: 18px;
+      color: var(--ink);
+    }
+    .b-card h4 { margin: 0 0 3px; font-size: 14px; font-weight: 700; }
+    .b-card .meta { font-size: 12px; color: var(--ink-dim); }
+    .b-card .stat-big { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 2px; }
+
+    /* ================= FLOATING PILL BOTTOM DOCK ================= */
+    .dock-wrap {
+      position: relative; z-index: 20;
+      display: flex; justify-content: center;
+      padding: 6px 20px max(18px, env(safe-area-inset-bottom));
+      flex-shrink: 0;
+    }
+    .float-dock {
+      display: flex; align-items: center; gap: 6px; padding: 6px;
+      border-radius: 999px;
+      background: rgba(18, 18, 26, 0.86);
+      border: 1px solid var(--specular);
+      backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+      box-shadow: 0 18px 44px rgba(0,0,0,0.68), inset 0 1px 0 rgba(255,255,255,0.08);
+    }
+    .dock-tab {
+      height: 44px; min-width: 68px; padding: 0 16px; border-radius: 999px;
+      border: none; background: transparent; color: var(--ink-faint);
+      display: flex; align-items: center; justify-content: center; gap: 7px;
+      font-size: 12px; font-weight: 600; cursor: pointer;
+      transition: all 0.25s cubic-bezier(0.22,1,0.36,1);
+    }
+    .dock-tab.active {
+      color: #fff; background: rgba(255,255,255,0.09);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.12);
+    }
+    .dock-tab.center {
+      width: 52px; min-width: 52px; padding: 0;
+      background: linear-gradient(135deg, var(--accent) 0%, #9f1239 100%);
+      color: #fff; box-shadow: 0 0 22px var(--aura);
+    }
+
+    /* ================= DRAWER & SHEETS ================= */
+    .backdrop {
+      position: absolute; inset: 0; z-index: 40;
+      background: rgba(0,0,0,0.62); backdrop-filter: blur(6px);
+      opacity: 0; pointer-events: none; transition: opacity 0.26s ease;
+    }
+    .backdrop.open { opacity: 1; pointer-events: auto; }
+    .drawer {
+      position: absolute; top: 0; left: 0; bottom: 0; z-index: 50;
+      width: 82%; max-width: 306px; padding: max(22px, env(safe-area-inset-top)) 18px 22px;
+      background: rgba(11,11,16,0.97); border-right: 1px solid var(--hairline);
+      transform: translateX(-104%); transition: transform 0.32s cubic-bezier(0.22,1,0.36,1);
+      display: flex; flex-direction: column; justify-content: space-between; overflow-y: auto;
+    }
+    .drawer.open { transform: translateX(0); }
+    .d-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+    .d-list { display: flex; flex-direction: column; gap: 2px; margin-bottom: 14px; }
+    .d-sec { font-size: 10px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-faint); padding: 8px 10px 4px; }
+    .d-item {
+      width: 100%; border: none; background: transparent; color: var(--ink);
+      padding: 11px 10px; border-radius: 12px; display: flex; align-items: center; gap: 12px;
+      font-size: 13.5px; font-weight: 550; cursor: pointer; text-align: left;
+    }
+    .d-item:active { background: rgba(255,255,255,0.06); }
+    .d-item .ico-sm { color: var(--ink-dim); }
+    .lang-pill {
+      display: flex; padding: 3px; border-radius: 999px;
+      background: rgba(255,255,255,0.04); border: 1px solid var(--hairline);
+    }
+    .lang-pill button {
+      border: none; background: transparent; color: var(--ink-dim);
+      font-size: 11px; font-weight: 700; padding: 5px 11px; border-radius: 999px; cursor: pointer;
+    }
+    .lang-pill button.active { background: var(--ink); color: #09090d; }
+    .d-foot {
+      padding: 12px; border-radius: 16px; border: 1px solid var(--hairline);
+      background: rgba(255,255,255,0.025); font-size: 11.5px; color: var(--ink-dim);
+    }
+    .d-foot strong { display: block; color: var(--ink); margin-bottom: 2px; }
+
+    .sheet {
+      position: absolute; left: 0; right: 0; bottom: 0; z-index: 60;
+      max-height: 76dvh; overflow-y: auto;
+      background: #101017; border-top: 1px solid var(--specular);
+      border-radius: 28px 28px 0 0;
+      padding: 10px 20px max(24px, env(safe-area-inset-bottom));
+      transform: translateY(105%); transition: transform 0.3s cubic-bezier(0.22,1,0.36,1);
+    }
+    .sheet.open { transform: translateY(0); }
+    .grab { width: 38px; height: 4px; border-radius: 99px; background: rgba(255,255,255,0.16); margin: 0 auto 14px; }
+    .sh-hdr { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .sh-hdr h3 { margin: 0; font-size: 17px; font-weight: 700; }
+    .row-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 13px; border-radius: 16px; background: rgba(255,255,255,0.035);
+      border: 1px solid var(--hairline); margin-bottom: 9px;
+    }
+    .row-item strong { display: block; font-size: 13.5px; }
+    .row-item span { font-size: 12px; color: var(--ink-dim); }
+    .btn-pri {
+      width: 100%; border: none; border-radius: 14px; padding: 12px;
+      background: var(--accent); color: #fff; font-size: 13.5px; font-weight: 700; cursor: pointer;
+    }
+    .btn-sec {
+      border: 1px solid var(--hairline); border-radius: 12px; padding: 9px 14px;
+      background: rgba(255,255,255,0.05); color: var(--ink); font-size: 12.5px; font-weight: 600; cursor: pointer;
+    }
+    .inp {
+      width: 100%; border: 1px solid var(--hairline); border-radius: 13px; padding: 11px 13px;
+      background: rgba(255,255,255,0.04); color: #fff; font-size: 13.5px; outline: none; margin-bottom: 10px;
+      font-family: inherit;
+    }
+    .toast {
+      pointer-events: none; position: absolute; top: 72px; left: 50%; transform: translateX(-50%);
+      z-index: 80; padding: 8px 16px; border-radius: 999px;
+      background: rgba(22,22,30,0.96); border: 1px solid var(--specular);
+      color: #fff; font-size: 12px; font-weight: 600; opacity: 0; transition: opacity 0.22s;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div class="device">
+    <header class="topbar">
+      <button id="menuBtn" class="icon-btn" aria-label="Menu">
+        <svg viewBox="0 0 24 24" class="ico"><path d="M4 8h16M4 16h10"/></svg>
+      </button>
+      <div class="wordmark"><span class="wm-dot"></span>ULTRON</div>
+      <button id="notifBtn" class="icon-btn" aria-label="Alerts">
+        <svg viewBox="0 0 24 24" class="ico"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <span class="notif-pip" id="notifPip"></span>
+      </button>
+    </header>
+
+    <main class="stage-wrap">
+      <!-- VOICE HOME -->
+      <section id="voiceView" class="view">
+        <div class="hero-head">
+          <p class="eyebrow" id="eyebrow">সকালের ব্রিফিং প্রস্তুত</p>
+          <h1 class="greeting" id="greeting">শুভ সকাল, Boss</h1>
+          <div class="caption-box"><p class="caption" id="caption">শুধু বলুন, আমি শুনছি</p></div>
+        </div>
+
+        <div class="orb-zone">
+          <div class="orb-ambient" id="orbAmbient"></div>
+          <button id="orbBtn" class="orb-trigger" aria-label="Voice">
+            <canvas id="orbCanvas"></canvas>
+            <span class="orb-glass-shell"></span>
+          </button>
+          <div class="orb-floor"></div>
+        </div>
+
+        <div class="voice-bottom">
+          <div class="action-cluster">
+            <button id="visionBtn" class="side-ctrl" aria-label="Vision">
+              <svg viewBox="0 0 24 24" class="ico-sm"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="3.5"/></svg>
+            </button>
+            <button id="mainPill" class="main-pill">
+              <span class="eq"><i></i><i></i><i></i><i></i><i></i></span>
+              <span id="pillLabel">বলতে ট্যাপ করুন</span>
+              <span id="stopDot" class="stop-dot hidden"></span>
+            </button>
+            <button id="muteBtn" class="side-ctrl" aria-label="Mute">
+              <svg viewBox="0 0 24 24" class="ico-sm"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+            </button>
+          </div>
+
+          <div class="seg-bar">
+            <div class="seg-thumb" id="segThumb"></div>
+            <button class="seg-btn active" data-idx="0" data-m="Assistant">সহকারী</button>
+            <button class="seg-btn" data-idx="1" data-m="Partner">পার্টনার</button>
+            <button class="seg-btn" data-idx="2" data-m="Zen">জেন</button>
+            <button class="seg-btn" data-idx="3" data-m="Hype">হাইপ</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- EDITORIAL CHAT -->
+      <section id="chatView" class="view hidden-v">
+        <div class="chat-meta"><span class="date-chip">Today</span></div>
+        <div id="msgs" class="msgs"></div>
+        <form id="chatForm" class="chat-dock">
+          <button type="button" id="attachBtn" class="dock-ic"><svg viewBox="0 0 24 24" class="ico-sm"><path d="M12 5v14M5 12h14"/></svg></button>
+          <input id="chatInp" placeholder="যেকোনো কিছু লিখুন..." autocomplete="off" />
+          <button type="button" id="chatMic" class="dock-ic"><svg viewBox="0 0 24 24" class="ico-sm"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg></button>
+          <button type="submit" class="dock-send"><svg viewBox="0 0 24 24" class="ico-sm"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+        </form>
+      </section>
+
+      <!-- BENTO SPACE -->
+      <section id="spaceView" class="view hidden-v">
+        <div class="space-hdr">
+          <div><h2>Space</h2><p>Notes, memories &amp; schedule</p></div>
+          <div class="ring-badge"><span>4/6</span></div>
+        </div>
+        <div class="bento">
+          <button class="b-card b-wide" data-sheet="focus">
+            <div style="padding-left:12px">
+              <span class="b-label">Today's Focus</span>
+              <h3>Finalize product review &amp; call at 6 PM</h3>
+              <p>Clear skies in Dhaka, 28°C · 2 reminders left today.</p>
+            </div>
+          </button>
+          <button class="b-card" data-sheet="notes">
+            <span class="b-ico"><svg viewBox="0 0 24 24" class="ico-sm"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg></span>
+            <div class="stat-big">12</div>
+            <h4>Quick Notes</h4>
+            <span class="meta">Voice scribe ready</span>
+          </button>
+          <button class="b-card" data-sheet="reminders">
+            <span class="b-ico"><svg viewBox="0 0 24 24" class="ico-sm"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+            <div class="stat-big">2</div>
+            <h4>Reminders</h4>
+            <span class="meta">Next in 2h 15m</span>
+          </button>
+          <button class="b-card" data-sheet="memories">
+            <span class="b-ico"><svg viewBox="0 0 24 24" class="ico-sm"><path d="M5 5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16l-7-3.5L5 21V5z"/></svg></span>
+            <h4>Memories</h4>
+            <span class="meta">Personal context</span>
+          </button>
+          <button class="b-card" data-sheet="device">
+            <span class="b-ico"><svg viewBox="0 0 24 24" class="ico-sm"><rect x="7" y="2.5" width="10" height="19" rx="2"/><line x1="10" y1="18.5" x2="14" y2="18.5"/></svg></span>
+            <h4>Device</h4>
+            <span class="meta">84% · Wi-Fi</span>
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <!-- FLOATING GLASS PILL DOCK -->
+    <div class="dock-wrap">
+      <nav class="float-dock">
+        <button class="dock-tab" data-nav="chat"><svg viewBox="0 0 24 24" class="ico-sm"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>Chat</span></button>
+        <button class="dock-tab center active" data-nav="voice" aria-label="Voice">
+          <svg viewBox="0 0 24 24" class="ico"><line x1="5" y1="10" x2="5" y2="14"/><line x1="9" y1="6" x2="9" y2="18"/><line x1="13" y1="3" x2="13" y2="21"/><line x1="17" y1="7" x2="17" y2="17"/><line x1="21" y1="10" x2="21" y2="14"/></svg>
+        </button>
+        <button class="dock-tab" data-nav="space"><svg viewBox="0 0 24 24" class="ico-sm"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg><span>Space</span></button>
+      </nav>
+    </div>
+
+    <!-- DRAWER -->
+    <div id="dBg" class="backdrop"></div>
+    <aside id="drawer" class="drawer">
+      <div>
+        <div class="d-head">
+          <div class="wordmark"><span class="wm-dot"></span>ULTRON</div>
+          <button id="dClose" class="icon-btn" style="width:34px;height:34px"><svg viewBox="0 0 24 24" class="ico-sm"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+        </div>
+        <div class="d-sec">Assistant</div>
+        <div class="d-list">
+          <button class="d-item" data-act="new">＋ <span>New conversation</span></button>
+          <button class="d-item" data-act="translate">🌐 <span>Live translate</span></button>
+          <button class="d-item" data-act="screen">🖥 <span>Share live screen</span></button>
+        </div>
+        <div class="d-sec">Preferences</div>
+        <div class="d-list">
+          <div class="d-item" style="justify-content:space-between;cursor:default">
+            <span>Language</span>
+            <div class="lang-pill"><button data-l="bn" class="active">বাংলা</button><button data-l="en">EN</button></div>
+          </div>
+          <button class="d-item" data-act="settings">⚙ <span>Voice &amp; API</span></button>
+          <button class="d-item" data-act="privacy">🛡 <span>Privacy &amp; Voice ID</span></button>
+        </div>
+      </div>
+      <div class="d-foot"><strong>Ultron AI · v3.0 Concept</strong>Gemini 4 Live · Local-first</div>
+    </aside>
+
+    <!-- SHEET -->
+    <div id="sBg" class="backdrop" style="z-index:55"></div>
+    <div id="sheet" class="sheet">
+      <div class="grab"></div>
+      <div class="sh-hdr"><h3 id="shTitle">Settings</h3><button id="shClose" class="icon-btn" style="width:34px;height:34px"><svg viewBox="0 0 24 24" class="ico-sm"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
+      <div id="shBody"></div>
+    </div>
+
+    <div id="toast" class="toast"></div>
+  </div>
+
+  <script>
+    (() => {
+      const $ = (id) => document.getElementById(id);
+      let lang = "bn", view = "voice", mode = "Assistant", vs = "idle", tt = null, demo = null;
+      const MODES = {
+        Assistant: { ac: "#e11d48", soft: "#fb7185", aura: "rgba(225,29,72,0.30)", tint: "rgba(225,29,72,0.12)", c: [[225,29,72],[251,113,133],[136,19,55],[255,228,230]] },
+        Partner:   { ac: "#0ea5e9", soft: "#7dd3fc", aura: "rgba(14,165,233,0.28)", tint: "rgba(14,165,233,0.12)", c: [[14,165,233],[125,211,252],[30,58,138],[224,242,254]] },
+        Zen:       { ac: "#14b8a6", soft: "#5eead4", aura: "rgba(20,184,166,0.26)", tint: "rgba(20,184,166,0.11)", c: [[20,184,166],[94,234,212],[17,94,89],[204,251,241]] },
+        Hype:      { ac: "#f59e0b", soft: "#fcd34d", aura: "rgba(245,158,11,0.28)", tint: "rgba(245,158,11,0.12)", c: [[245,158,11],[252,211,77],[146,64,14],[254,243,199]] },
+      };
+      const toast = (m) => { const e = $("toast"); e.textContent = m; e.classList.add("show"); clearTimeout(tt); tt = setTimeout(() => e.classList.remove("show"), 2000); };
+      const openS = (title, html) => { $("shTitle").textContent = title; $("shBody").innerHTML = html; $("sBg").classList.add("open"); $("sheet").classList.add("open"); };
+      const closeS = () => { $("sBg").classList.remove("open"); $("sheet").classList.remove("open"); };
+      const closeD = () => { $("dBg").classList.remove("open"); $("drawer").classList.remove("open"); };
+      $("menuBtn").onclick = () => { $("dBg").classList.add("open"); $("drawer").classList.add("open"); };
+      $("dClose").onclick = closeD; $("dBg").onclick = closeD; $("shClose").onclick = closeS; $("sBg").onclick = closeS;
+
+      function go(v) {
+        view = v;
+        ["voice", "chat", "space"].forEach((k) => $(k + "View").classList.toggle("hidden-v", k !== v));
+        document.querySelectorAll(".dock-tab").forEach((b) => b.classList.toggle("active", b.dataset.nav === v));
+      }
+      document.querySelectorAll(".dock-tab").forEach((b) => b.onclick = () => go(b.dataset.nav));
+
+      document.querySelectorAll(".seg-btn").forEach((b) => {
+        b.onclick = () => {
+          mode = b.dataset.m;
+          const idx = Number(b.dataset.idx);
+          $("segThumb").style.transform = `translateX(${idx * 100}%)`;
+          document.querySelectorAll(".seg-btn").forEach((x) => x.classList.toggle("active", x === b));
+          const m = MODES[mode], rs = document.documentElement.style;
+          rs.setProperty("--accent", m.ac); rs.setProperty("--accent-soft", m.soft);
+          rs.setProperty("--aura", m.aura); rs.setProperty("--tint", m.tint);
+        };
+      });
+
+      function setVS(s, txt) {
+        vs = s;
+        $("mainPill").classList.toggle("live", s !== "idle");
+        $("stopDot").classList.toggle("hidden", s === "idle");
+        $("orbAmbient").classList.toggle("speaking", s === "speaking" || s === "listening");
+        $("caption").classList.toggle("live", s !== "idle");
+        $("pillLabel").textContent = s === "idle" ? (lang === "bn" ? "বলতে ট্যাপ করুন" : "Tap to speak")
+          : s === "listening" ? (lang === "bn" ? "শুনছি..." : "Listening...") : (lang === "bn" ? "বলছি..." : "Speaking...");
+        if (txt) $("caption").textContent = txt;
+      }
+      function toggleDemo() {
+        clearTimeout(demo);
+        if (vs !== "idle") return setVS("idle", lang === "bn" ? "শুধু বলুন, আমি শুনছি" : "Just speak, I'm listening");
+        setVS("listening", lang === "bn" ? "আজ সন্ধ্যা ৬টায় আমার কী কাজ আছে?" : "What do I have at 6 PM today?");
+        demo = setTimeout(() => {
+          setVS("speaking", lang === "bn" ? "সন্ধ্যা ৬টায় আপনার টিম কল আছে। আগে ১৫ মিনিটে রিমাইন্ডার দেব?" : "You have a team call at 6 PM. Should I remind you 15 min earlier?");
+          demo = setTimeout(() => setVS("idle", lang === "bn" ? "শুধু বলুন, আমি শুনছি" : "Just speak, I'm listening"), 4200);
+        }, 1900);
+      }
+      $("orbBtn").onclick = toggleDemo; $("mainPill").onclick = toggleDemo;
+      $("visionBtn").onclick = () => toast(lang === "bn" ? "ক্যামেরা ভিশন প্রস্তুত" : "Camera vision ready");
+      $("muteBtn").onclick = () => toast(lang === "bn" ? "অডিও মিউট টগল" : "Audio mute toggled");
+      $("notifBtn").onclick = () => openS("Notifications", `<div class="row-item"><div><strong>Team Call</strong><span>Today · 6:00 PM</span></div><button class="btn-sec" onclick="this.parentElement.remove()">Done</button></div><div class="row-item"><div><strong>Report Review</strong><span>Today · 9:00 PM</span></div><button class="btn-sec" onclick="this.parentElement.remove()">Done</button></div>`);
+
+      // Chat
+      const addMsg = (role, txt) => {
+        const w = $("msgs"), d = document.createElement("div");
+        d.className = role === "u" ? "msg-u" : "msg-a";
+        d.textContent = txt;
+        if (role === "a") d.onclick = () => toast("Copied");
+        w.appendChild(d); w.scrollTop = w.scrollHeight;
+      };
+      addMsg("a", "হাই Boss। আমি Ultron — যেকোনো প্রশ্ন, রিমাইন্ডার বা ফোনের কাজের জন্য বলুন।");
+      $("chatForm").onsubmit = (e) => {
+        e.preventDefault();
+        const v = $("chatInp").value.trim(); if (!v) return;
+        $("chatInp").value = ""; addMsg("u", v);
+        setTimeout(() => addMsg("a", "বুঝেছি — আমি আপনার জন্য গুছিয়ে দিচ্ছি।"), 550);
+      };
+      $("chatMic").onclick = () => { go("voice"); toggleDemo(); };
+      $("attachBtn").onclick = () => openS("Attach", `<div style="display:flex;gap:8px;margin-bottom:8px"><button class="btn-pri" style="flex:1">Camera</button><button class="btn-sec" style="flex:1">Gallery</button><button class="btn-sec" style="flex:1">File</button></div><button class="btn-sec" style="width:100%">Share live screen</button>`);
+
+      document.querySelectorAll(".b-card").forEach((c) => c.onclick = () => toast(c.dataset.sheet.toUpperCase() + " opened"));
+      document.querySelectorAll("[data-act]").forEach((b) => b.onclick = () => { closeD(); toast(b.textContent.trim()); });
+      document.querySelectorAll(".lang-pill button").forEach((b) => {
+        b.onclick = () => {
+          lang = b.dataset.l;
+          document.querySelectorAll(".lang-pill button").forEach((x) => x.classList.toggle("active", x === b));
+          $("greeting").textContent = lang === "bn" ? "শুভ সকাল, Boss" : "Good morning, Boss";
+          $("eyebrow").textContent = lang === "bn" ? "সকালের ব্রিফিং প্রস্তুত" : "Morning briefing ready";
+          if (vs === "idle") $("caption").textContent = lang === "bn" ? "শুধু বলুন, আমি শুনছি" : "Just speak, I'm listening";
+          $("pillLabel").textContent = lang === "bn" ? "বলতে ট্যাপ করুন" : "Tap to speak";
+        };
+      });
+
+      // Volumetric Liquid Plasma Sphere Renderer
+      const cv = $("orbCanvas"), ctx = cv.getContext("2d");
+      let W = 240, H = 240, t = 0;
+      const resize = () => {
+        const r = cv.getBoundingClientRect(); if (r.width <= 0) return;
+        const d = Math.min(devicePixelRatio || 1, 2);
+        W = r.width; H = r.height; cv.width = W * d; cv.height = H * d; ctx.setTransform(d, 0, 0, d, 0, 0);
+      };
+      window.addEventListener("resize", resize); setTimeout(resize, 40);
+      function blob(cx, cy, R, amp, spd, f1, f2, ph, fill) {
+        ctx.beginPath();
+        for (let i = 0; i <= 96; i++) {
+          const a = i / 96 * Math.PI * 2;
+          const r = R + Math.sin(a * f1 + t * spd + ph) * amp + Math.cos(a * f2 - t * spd * 0.72 + ph) * amp * 0.55;
+          const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r;
+          i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+        }
+        ctx.closePath(); ctx.fillStyle = fill; ctx.fill();
+      }
+      (function loop() {
+        if (view === "voice") {
+          const en = vs === "speaking" ? 1 : vs === "listening" ? 0.65 : 0.2;
+          t += 0.015 + en * 0.03;
+          const cx = W / 2, cy = H / 2, R = Math.min(W, H) * 0.34, [c0, c1, c2, c3] = MODES[mode].c;
+          ctx.clearRect(0, 0, W, H);
+          ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, R * 1.18, 0, Math.PI * 2); ctx.clip();
+          ctx.globalCompositeOperation = "lighter";
+          const g0 = ctx.createRadialGradient(cx, cy, 4, cx, cy, R * 1.25);
+          g0.addColorStop(0, `rgba(${c2},0.85)`); g0.addColorStop(0.7, `rgba(${c0},0.28)`); g0.addColorStop(1, "rgba(0,0,0,0)");
+          blob(cx, cy, R * 1.0, 5 + en * 10, 0.9, 3, 5, 0.2, g0);
+          const g1 = ctx.createRadialGradient(cx - Math.sin(t) * 18, cy + Math.cos(t * 0.7) * 14, 4, cx, cy, R);
+          g1.addColorStop(0, `rgba(${c1},0.9)`); g1.addColorStop(0.55, `rgba(${c0},0.48)`); g1.addColorStop(1, "rgba(0,0,0,0)");
+          blob(cx, cy, R * 0.86, 6 + en * 11, -1.2, 4, 6, 1.7, g1);
+          const g2 = ctx.createRadialGradient(cx + Math.cos(t * 1.1) * 12, cy - Math.sin(t * 0.9) * 10, 2, cx, cy, R * 0.75);
+          g2.addColorStop(0, `rgba(${c3},0.95)`); g2.addColorStop(0.38, `rgba(${c1},0.55)`); g2.addColorStop(1, "rgba(0,0,0,0)");
+          blob(cx, cy, R * 0.62, 4 + en * 8, 1.6, 5, 3, 3.2, g2);
+          ctx.restore();
+          // Optical glass top highlight
+          const spec = ctx.createRadialGradient(cx - R * 0.28, cy - R * 0.36, 2, cx, cy, R * 1.1);
+          spec.addColorStop(0, "rgba(255,255,255,0.28)"); spec.addColorStop(0.3, "rgba(255,255,255,0.03)"); spec.addColorStop(1, "rgba(0,0,0,0)");
+          ctx.fillStyle = spec; ctx.beginPath(); ctx.arc(cx, cy, R * 1.15, 0, Math.PI * 2); ctx.fill();
+        }
+        requestAnimationFrame(loop);
+      })();
+    })();
+  </script>
+</body>
+</html>
