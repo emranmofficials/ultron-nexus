@@ -63,6 +63,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     private FrameLayout liveCamCard;
     private TextureView liveCamTexture;
     private LiveCameraHelper liveCamHelper;
+    private String pendingInstallApkFile = null;
     private WebView webView;
     private UltronEngine engine;
     private TextToSpeech tts;
@@ -113,6 +114,13 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         engine.liveBrain().setStreamListener(chunk -> runOnUiThread(() -> {
             if (webView != null) {
                 webView.evaluateJavascript("window.onChatChunk && window.onChatChunk(" + JSONObject.quote(chunk) + ")", null);
+            }
+        }));
+        UpdateInstallReceiver.setStatusListener((status, message) -> runOnUiThread(() -> {
+            if (webView != null) {
+                webView.evaluateJavascript(
+                        "window.onInstallStatus && window.onInstallStatus("
+                                + JSONObject.quote(status) + "," + JSONObject.quote(message) + ")", null);
             }
         }));
         webView.loadUrl("file:///android_asset/index.html");
@@ -200,7 +208,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                     .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
                     .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH)
                     .build());
-            tts.setLanguage(Locale.US);
+            setBestTtsLocale(true);
             tts.setPitch(engine.getTtsPitch());
             tts.setSpeechRate(engine.getTtsRate());
             tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
@@ -223,10 +231,14 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         });
     }
 
-    private void speakText(String text) {
-        if (!ttsReady || text == null || text.isEmpty()) return;
-        String clean = text.length() > 1400 ? text.substring(0, 1400) : text;
-        if (UltronEngine.hasBangla(clean)) {
+    private String currentLangTag() {
+        String l = engine != null ? engine.getPublicConfig().optString("language", "bn") : "bn";
+        return "en".equals(l) ? "en-US" : "bn-BD";
+    }
+
+    private void setBestTtsLocale(boolean preferBangla) {
+        if (tts == null) return;
+        if (preferBangla) {
             int res = tts.setLanguage(new Locale("bn", "BD"));
             if (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED) {
                 res = tts.setLanguage(new Locale("bn", "IN"));
@@ -237,6 +249,13 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         } else {
             tts.setLanguage(Locale.US);
         }
+    }
+
+    private void speakText(String text) {
+        if (!ttsReady || text == null || text.isEmpty()) return;
+        String clean = text.length() > 1400 ? text.substring(0, 1400) : text;
+        boolean wantBn = UltronEngine.hasBangla(clean) || !"en-US".equals(currentLangTag());
+        setBestTtsLocale(wantBn);
         tts.setPitch(engine.getTtsPitch());
         tts.setSpeechRate(engine.getTtsRate());
         // Split into safe chunks under TextToSpeech max speech length
@@ -267,8 +286,13 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         vibrateShort(30);
         stopSpeaking();
         Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+        String langTag = currentLangTag();
         intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
-        intent.putExtra(RecognizerIntent.EXTRA_PROMPT, "Speak to Ultron Nexus (বাংলা / English)...");
+        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, langTag);
+        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, langTag);
+        intent.putExtra(RecognizerIntent.EXTRA_ONLY_RETURN_LANGUAGE_PREFERENCE, false);
+        intent.putExtra(RecognizerIntent.EXTRA_PROMPT,
+                "en-US".equals(langTag) ? "Speak to Ultron..." : "বাংলায় বলুন, আমি শুনছি...");
         try {
             startActivityForResult(intent, REQ_SPEECH);
         } catch (ActivityNotFoundException e) {
@@ -353,7 +377,10 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                     }
                 });
                 Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+                String langTag = currentLangTag();
                 i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+                i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, langTag);
+                i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, langTag);
                 i.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false);
                 i.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
                 wakeRecognizer.startListening(i);
@@ -723,6 +750,18 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     @Override
     protected void onResume() {
         super.onResume();
+        if (pendingInstallApkFile != null && AppUpdater.canInstallPackages(this)) {
+            final String file = pendingInstallApkFile;
+            pendingInstallApkFile = null;
+            executor.execute(() -> {
+                JSONObject inst = AppUpdater.launchInstaller(MainActivity.this, file);
+                if (!inst.optBoolean("ok", false)) {
+                    final String err = JSONObject.quote(inst.optString("error", "Install failed"));
+                    runOnUiThread(() -> webView.evaluateJavascript(
+                            "window.onInstallStatus && window.onInstallStatus('error'," + err + ")", null));
+                }
+            });
+        }
         if (webView != null) {
             runOnUiThread(() -> webView.evaluateJavascript(
                     "window.onPermissionsChanged && window.onPermissionsChanged()", null));
@@ -783,7 +822,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 String body = safeRaw;
                 if (engine.liveBrain().hasApiKey()) {
                     JSONObject sum = engine.liveBrain().askLiveText(
-                            "Summarize the following voice transcript into concise bullet points in the same language (Bengali or English). No intro.",
+                            "Summarize the following voice transcript into concise bullet points in Bengali (বাংলা) by default (unless the transcript is purely English). No intro.",
                             safeRaw);
                     if (sum.optBoolean("ok")) body = sum.optString("reply", safeRaw);
                 }
@@ -843,7 +882,10 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                     }
                 });
                 Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+                String langTag = currentLangTag();
                 i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+                i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, langTag);
+                i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, langTag);
                 i.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
                 scribeRecognizer.startListening(i);
             } catch (Exception e) {
@@ -1382,10 +1424,25 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                             "নতুন আপডেট পুশ নোটিফিকেশন সিস্টেম সঠিকভাবে কাজ করছে!");
                     return new JSONObject().put("ok", true);
                 }
+                case "update_download": {
+                    String apkUrl = p.optString("apk_url", "");
+                    String version = p.optString("version", "latest");
+                    long size = p.optLong("size", 0);
+                    String sha = p.optString("sha256", "");
+                    return AppUpdater.downloadApk(MainActivity.this, apkUrl, version, size, sha, (pct, done, total) ->
+                            runOnUiThread(() -> {
+                                if (webView != null) {
+                                    webView.evaluateJavascript(
+                                            "window.onUpdateProgress && window.onUpdateProgress(" + pct + "," + done + "," + total + ")", null);
+                                }
+                            }));
+                }
                 case "update_download_install": {
                     String apkUrl = p.optString("apk_url", "");
+                    String version = p.optString("version", "latest");
+                    long size = p.optLong("size", 0);
                     String sha = p.optString("sha256", "");
-                    JSONObject dl = AppUpdater.downloadApk(MainActivity.this, apkUrl, sha, (pct, done, total) ->
+                    JSONObject dl = AppUpdater.downloadApk(MainActivity.this, apkUrl, version, size, sha, (pct, done, total) ->
                             runOnUiThread(() -> {
                                 if (webView != null) {
                                     webView.evaluateJavascript(
@@ -1393,17 +1450,24 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                                 }
                             }));
                     if (!dl.optBoolean("ok", false)) return dl;
-                    JSONObject inst = AppUpdater.launchInstaller(MainActivity.this, dl.optString("file", "ultron-update.apk"));
+                    String fn = dl.optString("file", AppUpdater.targetApkName(version));
+                    JSONObject inst = AppUpdater.launchInstaller(MainActivity.this, fn);
+                    if (inst.optBoolean("needs_permission", false)) pendingInstallApkFile = fn;
                     return new JSONObject()
                             .put("ok", inst.optBoolean("ok", false))
                             .put("needs_permission", inst.optBoolean("needs_permission", false))
+                            .put("method", inst.optString("method", ""))
                             .put("error", inst.optString("error", ""))
-                            .put("file", dl.optString("file", ""))
+                            .put("file", fn)
                             .put("bytes", dl.optLong("bytes", 0))
                             .put("sha256", dl.optString("sha256", ""));
                 }
-                case "update_install_file":
-                    return AppUpdater.launchInstaller(MainActivity.this, p.optString("file", "ultron-update.apk"));
+                case "update_install_file": {
+                    String fn = p.optString("file", "ultron-update.apk");
+                    JSONObject inst = AppUpdater.launchInstaller(MainActivity.this, fn);
+                    if (inst.optBoolean("needs_permission", false)) pendingInstallApkFile = fn;
+                    return inst;
+                }
 
                 // Config & Gemini 4 Brain / Worker Agents
                 case "config_get":

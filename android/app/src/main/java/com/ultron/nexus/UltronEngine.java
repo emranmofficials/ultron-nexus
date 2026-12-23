@@ -101,7 +101,7 @@ public final class UltronEngine {
         JSONObject out = new JSONObject();
         try {
             String q = (prompt == null || prompt.trim().isEmpty())
-                    ? (prefs.getString("language", "auto").equals("en") ? "What is in this image?" : "এই ছবিতে কী আছে সংক্ষেপে বলো।")
+                    ? (prefs.getString("language", "bn").equals("en") ? "What is in this image?" : "এই ছবিতে কী আছে সংক্ষেপে বাংলায় বলো।")
                     : prompt.trim();
             db.addChat("user", "[Photo] " + q, "camera", currentSessionId);
             JSONObject brainRes = liveBrain.askLiveWithImage(buildBrainSystemInstruction(q), q, base64Jpeg);
@@ -352,7 +352,7 @@ public final class UltronEngine {
         if (aiName.isEmpty()) aiName = "ULTRON";
         String aiGender = prefs.getString("ai_gender", "male");
         String uiMode = prefs.getString("ui_mode", "Assistant");
-        String lang = prefs.getString("language", "auto");
+        String lang = prefs.getString("language", "bn");
 
         StringBuilder ctxBuf = new StringBuilder();
         if (currentQuery != null && !currentQuery.trim().isEmpty()) {
@@ -387,9 +387,9 @@ public final class UltronEngine {
             }
         }
 
-        String langHint = "bn".equals(lang) ? "Respond naturally in Bengali (বাংলা)."
-                : "en".equals(lang) ? "Respond naturally in English."
-                : "Respond in the same language the user uses (Bengali or English).";
+        String langHint = "en".equals(lang)
+                ? "Respond naturally in English."
+                : "PRIMARY LANGUAGE IS BANGLA (বাংলা, Bangladesh). Always listen expecting Bengali speech (even if English tech words are mixed in Banglish) and ALWAYS speak/reply naturally in clear, conversational Bangladeshi Bengali (বাংলা). Do NOT switch to English unless the user explicitly asks for English.";
         String toneHint;
         switch (uiMode) {
             case "Partner":
@@ -530,7 +530,7 @@ public final class UltronEngine {
             o.put("ai_gender", prefs.getString("ai_gender", "male"));
             o.put("ui_mode", prefs.getString("ui_mode", "Assistant"));
             o.put("persona_mode", prefs.getString("persona_mode", "ultron"));
-            o.put("language", prefs.getString("language", "auto"));
+            o.put("language", prefs.getString("language", "bn"));
             o.put("nvidia_model", prefs.getString("nvidia_model", AgentOrchestrator.DEFAULT_NVIDIA_MODEL));
             o.put("openrouter_model", prefs.getString("openrouter_model", AgentOrchestrator.DEFAULT_OPENROUTER_MODEL));
             o.put("ollama_url", prefs.getString("ollama_url", AgentOrchestrator.DEFAULT_OLLAMA_URL));

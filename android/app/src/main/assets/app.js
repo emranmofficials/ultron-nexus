@@ -154,14 +154,111 @@
     activeStreamEl.textContent = activeStreamText;
     const w = $("msgs"); if (w) w.scrollTop = w.scrollHeight;
   };
+  let lastUpdateInfo = null;
+  let downloadedUpdateFile = null;
+  let dismissedUpdateVer = sessionStorage.getItem("ultron_dismissed_upd") || "";
+
   window.onUpdateProgress = (pct, done, total) => {
     const bar = $("updBar"), txt = $("updProgTxt");
+    const mBar = $("updMBar"), mTxt = $("updMStatus");
+    const mb = (n) => (n / (1024 * 1024)).toFixed(2) + " MB";
+    const label = pct >= 0 ? `${pct}% · ${mb(done)} / ${mb(total)}` : `${mb(done)}`;
     if (bar && pct >= 0) bar.style.width = `${pct}%`;
-    if (txt) {
-      const mb = (n) => (n / (1024 * 1024)).toFixed(2) + " MB";
-      txt.textContent = pct >= 0 ? `${pct}% · ${mb(done)} / ${mb(total)}` : `${mb(done)}`;
+    if (mBar && pct >= 0) mBar.style.width = `${pct}%`;
+    if (txt) txt.textContent = label;
+    if (mTxt) mTxt.textContent = lang === "bn" ? `ডাউনলোড হচ্ছে: ${label}` : `Downloading: ${label}`;
+  };
+
+  window.onInstallStatus = (status, message) => {
+    if (message) toast(message);
+    const mTxt = $("updMStatus");
+    const mBtn = $("updMInstall");
+    if (mTxt && message) mTxt.textContent = message;
+    if (status === "error" && mBtn) {
+      mBtn.disabled = false;
+      mBtn.textContent = lang === "bn" ? "আবার চেষ্টা করুন" : "Retry install";
+    } else if (status === "success" && $("updModal")) {
+      $("updModal").classList.add("hidden");
     }
   };
+
+  function showUpdateModal(info) {
+    if (!info || !info.updateAvailable) return;
+    lastUpdateInfo = info;
+    const modal = $("updModal");
+    if (!modal) return;
+    const mb = info.size ? ` · ${(info.size / (1024 * 1024)).toFixed(1)} MB` : "";
+    $("updMTitle").textContent = lang === "bn" ? `নতুন আপডেট · v${info.remoteVersion}` : `New Update · v${info.remoteVersion}`;
+    $("updMMeta").textContent = `v${info.currentVersion} → v${info.remoteVersion}${mb}`;
+    $("updMNotes").textContent = (info.notes || (lang === "bn" ? "পারফরম্যান্স ও ফিচার উন্নতি।" : "Improvements and bug fixes.")).slice(0, 600);
+    $("updMLater").onclick = () => {
+      dismissedUpdateVer = info.remoteVersion || "";
+      sessionStorage.setItem("ultron_dismissed_upd", dismissedUpdateVer);
+      modal.classList.add("hidden");
+    };
+    const btn = $("updMInstall");
+    modal.classList.remove("hidden");
+
+    const runInstall = async () => {
+      if (!downloadedUpdateFile) return;
+      btn.disabled = true;
+      $("updMStatus").textContent = lang === "bn" ? "ইনস্টলার চালু হচ্ছে..." : "Launching installer...";
+      const inst = await bridge("update_install_file", { file: downloadedUpdateFile });
+      if (!inst.ok) {
+        btn.disabled = false;
+        btn.textContent = inst.needs_permission ? (lang === "bn" ? "অনুমতি দিয়ে আবার চাপুন" : "Allow & Retry") : (lang === "bn" ? "আবার চেষ্টা করুন" : "Retry");
+        $("updMStatus").textContent = inst.error || "Install failed";
+        toast(inst.error || "Install failed");
+      } else {
+        btn.disabled = false;
+        btn.textContent = lang === "bn" ? "ইনস্টল নিশ্চিত করুন" : "Confirm install";
+        $("updMStatus").textContent = lang === "bn" ? "Android ইনস্টল ডায়ালগে 'Update' চাপুন।" : "Tap 'Update' in the system dialog.";
+      }
+    };
+
+    if (info.cached && info.cachedFile) {
+      downloadedUpdateFile = info.cachedFile;
+      $("updMBar").style.width = "100%";
+      $("updMStatus").textContent = lang === "bn" ? "আপডেট ডাউনলোড করা আছে — ইনস্টলের জন্য প্রস্তুত!" : "Update downloaded — ready to install!";
+      btn.disabled = false;
+      btn.textContent = lang === "bn" ? "এখনই ইনস্টল করুন" : "Install now";
+      btn.onclick = runInstall;
+      return;
+    }
+
+    // Auto-download immediately in background
+    downloadedUpdateFile = null;
+    $("updMBar").style.width = "0%";
+    $("updMStatus").textContent = lang === "bn" ? "অটো-ডাউনলোড শুরু হচ্ছে..." : "Auto-downloading update...";
+    btn.disabled = true;
+    btn.textContent = lang === "bn" ? "ডাউনলোড হচ্ছে..." : "Downloading...";
+
+    bridge("update_download", {
+      apk_url: info.apkUrl,
+      version: info.remoteVersion,
+      size: info.size || 0,
+      sha256: info.sha256 || "",
+    }).then((dl) => {
+      if (!dl || !dl.ok) {
+        $("updMStatus").textContent = (dl && dl.error) ? dl.error : "Download failed";
+        btn.disabled = false;
+        btn.textContent = lang === "bn" ? "আবার ডাউনলোড" : "Retry download";
+        btn.onclick = () => showUpdateModal(info);
+        return;
+      }
+      downloadedUpdateFile = dl.file;
+      $("updMBar").style.width = "100%";
+      $("updMStatus").textContent = lang === "bn" ? "ডাউনলোড সম্পন্ন — ইনস্টলের জন্য প্রস্তুত!" : "Download complete — ready to install!";
+      btn.disabled = false;
+      btn.textContent = lang === "bn" ? "এখনই ইনস্টল করুন" : "Install now";
+      btn.onclick = runInstall;
+    }).catch((e) => {
+      $("updMStatus").textContent = String(e || "Download error");
+      btn.disabled = false;
+      btn.textContent = lang === "bn" ? "আবার ডাউনলোড" : "Retry download";
+      btn.onclick = () => showUpdateModal(info);
+    });
+  }
   window.onOwnerUnlocked = () => { localStorage.removeItem("ultron_owner_key"); toast(lang === "bn" ? "লক খোলা হয়েছে" : "Unlocked"); loadPermissions(); };
   window.onNativeShared = (t) => { if (t) { go("chat"); sendMsg(t, false); } };
   window.onNativePhotoResult = (jsonStr) => {
@@ -804,16 +901,8 @@
         </div>
       `;
       $("updDlBtn").onclick = async () => {
-        $("updDlBtn").disabled = true;
-        $("updProgTxt").textContent = lang === "bn" ? "ডাউনলোড শুরু হচ্ছে..." : "Starting download...";
-        const dl = await bridge("update_download_install", { apk_url: r.apkUrl, sha256: r.sha256 || "" });
-        $("updDlBtn").disabled = false;
-        if (!dl.ok) {
-          $("updProgTxt").textContent = dl.error || "Failed";
-          toast(dl.error || "Update failed");
-        } else {
-          $("updProgTxt").textContent = lang === "bn" ? "ইনস্টলার খোলা হয়েছে!" : "Installer opened!";
-        }
+        closeS();
+        showUpdateModal(r);
       };
     };
   }
@@ -829,6 +918,7 @@
   document.querySelectorAll("#langSeg button").forEach((b) => {
     b.addEventListener("click", () => {
       lang = b.dataset.l; localStorage.setItem("ultron_ui_lang", lang);
+      bridge("config_save", { language: lang }).catch(() => {});
       applyLang(); loadSpace();
     });
   });
@@ -1235,6 +1325,10 @@
           const idxs = { Assistant: 0, Partner: 1, Zen: 2, Hype: 3 };
           applyMode(cfg.ui_mode, idxs[cfg.ui_mode] || 0);
         }
+        if (cfg.language === "bn" || cfg.language === "en") {
+          lang = cfg.language;
+          localStorage.setItem("ultron_ui_lang", lang);
+        }
         applyLang();
       }
       await loadChat();
@@ -1244,6 +1338,15 @@
         const ver = await bridge("app_version");
         if (ver && ver.versionName && $("valAppVer")) $("valAppVer").textContent = `v${ver.versionName}`;
       } catch (_) {}
+      // Auto-check GitHub Releases on startup and launch Auto-Popup + Auto-Download if newer!
+      setTimeout(async () => {
+        try {
+          const chk = await bridge("update_check", {});
+          if (chk && chk.ok && chk.updateAvailable && chk.remoteVersion !== dismissedUpdateVer) {
+            showUpdateModal(chk);
+          }
+        } catch (_) {}
+      }, 2800);
     } catch (_) {
       addBubble("a", tr().welcome);
     }
