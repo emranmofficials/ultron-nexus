@@ -31,6 +31,7 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -61,6 +62,9 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
 
     private FrameLayout rootContainer;
     private FrameLayout liveCamCard;
+    private LinearLayout browserOverlay;
+    private WebView browserWebView;
+    private TextView browserTitleView;
     private TextureView liveCamTexture;
     private LiveCameraHelper liveCamHelper;
     private String pendingInstallApkFile = null;
@@ -116,6 +120,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 webView.evaluateJavascript("window.onChatChunk && window.onChatChunk(" + JSONObject.quote(chunk) + ")", null);
             }
         }));
+        engine.setBrowserOpener(url -> runOnUiThread(() -> showInAppBrowser(url)));
         UpdateInstallReceiver.setStatusListener((status, message) -> runOnUiThread(() -> {
             if (webView != null) {
                 webView.evaluateJavascript(
@@ -770,6 +775,11 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
 
     @Override
     public void onBackPressed() {
+        if (browserOverlay != null && browserOverlay.getVisibility() == View.VISIBLE) {
+            if (browserWebView != null && browserWebView.canGoBack()) browserWebView.goBack();
+            else closeInAppBrowser();
+            return;
+        }
         if (webView != null && webView.canGoBack()) {
             webView.goBack();
         } else {
@@ -1061,6 +1071,11 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         @JavascriptInterface
         public void openInstallSettings() {
             runOnUiThread(() -> AppUpdater.openInstallPermissionSettings(MainActivity.this));
+        }
+
+        @JavascriptInterface
+        public void openBrowser(String url) {
+            runOnUiThread(() -> showInAppBrowser(url));
         }
 
         @JavascriptInterface
@@ -1572,5 +1587,110 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         if (liveCamCard != null) {
             liveCamCard.setVisibility(View.GONE);
         }
+    }
+
+    // ---------- Built-in Sandboxed Obsidian In-App Browser ----------
+    @SuppressLint("SetJavaScriptEnabled")
+    private void showInAppBrowser(String rawUrl) {
+        String url = (rawUrl == null || rawUrl.trim().isEmpty()) ? "https://duckduckgo.com" : rawUrl.trim();
+        if (!url.startsWith("http://") && !url.startsWith("https://")) {
+            try { url = "https://duckduckgo.com/?q=" + java.net.URLEncoder.encode(url, "UTF-8"); }
+            catch (Exception ignored) { url = "https://duckduckgo.com"; }
+        }
+        final String startUrl = url;
+
+        if (browserOverlay == null) {
+            float d = getResources().getDisplayMetrics().density;
+            browserOverlay = new LinearLayout(this);
+            browserOverlay.setOrientation(LinearLayout.VERTICAL);
+            browserOverlay.setBackgroundColor(0xFF060609);
+
+            LinearLayout bar = new LinearLayout(this);
+            bar.setOrientation(LinearLayout.HORIZONTAL);
+            bar.setGravity(Gravity.CENTER_VERTICAL);
+            bar.setBackgroundColor(0xFF101017);
+            int padH = Math.round(10 * d);
+            int padTop = Math.round(34 * d);
+            bar.setPadding(padH, padTop, padH, Math.round(10 * d));
+
+            bar.addView(makeBrowserBtn("←", v -> {
+                if (browserWebView != null && browserWebView.canGoBack()) browserWebView.goBack();
+            }, d));
+
+            browserTitleView = new TextView(this);
+            browserTitleView.setTextColor(0xFFFFFFFF);
+            browserTitleView.setTextSize(13f);
+            browserTitleView.setSingleLine(true);
+            browserTitleView.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+            tlp.setMargins(Math.round(8 * d), 0, Math.round(8 * d), 0);
+            bar.addView(browserTitleView, tlp);
+
+            bar.addView(makeBrowserBtn("↻", v -> {
+                if (browserWebView != null) browserWebView.reload();
+            }, d));
+            bar.addView(makeBrowserBtn("↗", v -> {
+                if (browserWebView != null && browserWebView.getUrl() != null) {
+                    try {
+                        startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(browserWebView.getUrl())));
+                    } catch (Exception ignored) {}
+                }
+            }, d));
+            bar.addView(makeBrowserBtn("✕", v -> closeInAppBrowser(), d));
+
+            browserWebView = new WebView(this);
+            browserWebView.setBackgroundColor(0xFF060609);
+            WebSettings bs = browserWebView.getSettings();
+            bs.setJavaScriptEnabled(true);
+            bs.setDomStorageEnabled(true);
+            bs.setAllowFileAccess(false);
+            bs.setAllowContentAccess(false);
+            bs.setSupportZoom(true);
+            bs.setBuiltInZoomControls(true);
+            bs.setDisplayZoomControls(false);
+            browserWebView.setWebViewClient(new WebViewClient() {
+                @Override
+                public boolean shouldOverrideUrlLoading(WebView view, android.webkit.WebResourceRequest req) {
+                    String u = req.getUrl().toString();
+                    return !(u.startsWith("http://") || u.startsWith("https://"));
+                }
+                @Override
+                public void onPageFinished(WebView view, String loaded) {
+                    if (browserTitleView != null) {
+                        String t = view.getTitle();
+                        browserTitleView.setText((t == null || t.isEmpty()) ? loaded : t);
+                    }
+                }
+            });
+
+            browserOverlay.addView(bar, new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+            browserOverlay.addView(browserWebView, new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+            rootContainer.addView(browserOverlay, new FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        }
+
+        browserTitleView.setText(startUrl);
+        browserOverlay.setVisibility(View.VISIBLE);
+        browserWebView.loadUrl(startUrl);
+    }
+
+    private TextView makeBrowserBtn(String label, View.OnClickListener onClick, float d) {
+        TextView tv = new TextView(this);
+        tv.setText(label);
+        tv.setTextColor(0xFFFFFFFF);
+        tv.setTextSize(16f);
+        tv.setGravity(Gravity.CENTER);
+        int sz = Math.round(36 * d);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(sz, sz);
+        tv.setLayoutParams(lp);
+        tv.setOnClickListener(onClick);
+        return tv;
+    }
+
+    private void closeInAppBrowser() {
+        if (browserOverlay != null) browserOverlay.setVisibility(View.GONE);
+        if (browserWebView != null) browserWebView.loadUrl("about:blank");
     }
 }

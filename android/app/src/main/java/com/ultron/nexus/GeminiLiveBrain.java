@@ -297,6 +297,18 @@ public final class GeminiLiveBrain {
                         .put("required", new JSONArray().put("op"))));
 
         decls.put(new JSONObject()
+                .put("name", "web_browse")
+                .put("behavior", "NON_BLOCKING")
+                .put("description", "Browse the live web: 'search' for current info/news/prices/scores via web search, 'read' a URL's readable text to summarize/answer, or 'open' a URL visually in the in-app browser.")
+                .put("parameters", new JSONObject()
+                        .put("type", "OBJECT")
+                        .put("properties", new JSONObject()
+                                .put("op", new JSONObject().put("type", "STRING").put("description", "search | read | open"))
+                                .put("query", new JSONObject().put("type", "STRING").put("description", "Search query when op=search"))
+                                .put("url", new JSONObject().put("type", "STRING").put("description", "Public http/https URL when op=read or op=open")))
+                        .put("required", new JSONArray().put("op"))));
+
+        decls.put(new JSONObject()
                 .put("name", "read_notifications")
                 .put("behavior", "NON_BLOCKING")
                 .put("description", "Read recent non-ongoing phone notifications (requires optional Notification Reader permission). Useful when user asks about new messages or alerts.")

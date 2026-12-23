@@ -451,7 +451,8 @@
     s = esc(s)
       .replace(/`([^`\n]+)`/g, '<code class="md-code">$1</code>')
       .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
-      .replace(/\*([^*\n]+)\*/g, "<em>$1</em>");
+      .replace(/\*([^*\n]+)\*/g, "<em>$1</em>")
+      .replace(/(https?:\/\/[^\s<)"']+)/g, '<a class="md-link" data-url="$1" href="#">$1</a>');
     const lines = s.split("\n");
     let html = "", inUl = false;
     for (const ln of lines) {
@@ -498,6 +499,14 @@
         ev.stopPropagation();
         bridge("phone_action", { kind: "copy", value: txt }).catch(() => {});
         toast(tr().copied);
+      });
+      d.querySelectorAll("[data-url]").forEach((a) => {
+        a.addEventListener("click", (ev) => {
+          ev.preventDefault(); ev.stopPropagation();
+          if (window.UltronAndroid && window.UltronAndroid.openBrowser) {
+            window.UltronAndroid.openBrowser(a.dataset.url);
+          }
+        });
       });
     }
     w.appendChild(d); w.scrollTop = w.scrollHeight;
@@ -598,8 +607,9 @@
         <button id="aFile" class="btn-sec" style="flex:1">📄 ${lang === "bn" ? "ফাইল" : "File"}</button>
       </div>
       <div class="row-btns">
-        <button id="aLiveCam" class="btn-sec" style="flex:1">🎥 ${lang === "bn" ? "লাইভ ক্যামেরা ভিশন" : "Live Camera Vision"}</button>
-        <button id="aScr" class="btn-sec" style="flex:1">🖥 ${lang === "bn" ? "স্ক্রিন শেয়ার" : "Screen share"}</button>
+        <button id="aLiveCam" class="btn-sec" style="flex:1">🎥 ${lang === "bn" ? "লাইভ ক্যামেরা" : "Live Camera"}</button>
+        <button id="aScr" class="btn-sec" style="flex:1">🖥 ${lang === "bn" ? "স্ক্রিন শেয়ার" : "Screen"}</button>
+        <button id="aWeb" class="btn-sec" style="flex:1">🌐 ${lang === "bn" ? "ব্রাউজার" : "Browser"}</button>
       </div>
     `);
     $("aCam").onclick = () => { closeS(); window.UltronAndroid && window.UltronAndroid.startCamera(); };
@@ -607,6 +617,7 @@
     $("aFile").onclick = () => { closeS(); window.UltronAndroid && window.UltronAndroid.pickFile(); };
     $("aLiveCam").onclick = () => { closeS(); window.UltronAndroid && window.UltronAndroid.toggleLiveCamera && window.UltronAndroid.toggleLiveCamera(); };
     $("aScr").onclick = () => { closeS(); window.UltronAndroid && window.UltronAndroid.toggleScreenShare(); };
+    $("aWeb").onclick = () => { closeS(); window.UltronAndroid && window.UltronAndroid.openBrowser && window.UltronAndroid.openBrowser("https://duckduckgo.com"); };
   });
 
   // ---------- Space & Sheets ----------

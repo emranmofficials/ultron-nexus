@@ -259,6 +259,7 @@ html, body {
 }
 .md-ul { margin: 4px 0 6px 16px; padding: 0; }
 .md-ul li { margin: 2px 0; }
+.md-link { color: var(--accent-soft); text-decoration: underline; word-break: break-all; }
 .msg-acts {
   display: flex; align-items: center; gap: 6px; margin-top: 6px;
 }

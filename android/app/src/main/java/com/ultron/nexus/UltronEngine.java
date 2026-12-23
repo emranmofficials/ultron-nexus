@@ -45,6 +45,16 @@ public final class UltronEngine {
     private final Deque<UndoEntry> undoStack = new ArrayDeque<>();
     private final List<JSONObject> pilotHistory = new ArrayList<>();
     private boolean pilotStopped = false;
+    public interface BrowserOpener {
+        void openUrl(String url);
+    }
+
+    private volatile BrowserOpener browserOpener;
+
+    public void setBrowserOpener(BrowserOpener opener) {
+        this.browserOpener = opener;
+    }
+
     private String lastMode = "IDLE";
     private volatile String currentSessionId = "default";
     private volatile long voiceApprovedUntilMs = 0L;
@@ -299,6 +309,33 @@ public final class UltronEngine {
                     }
                     return res.put("ok", true).put("tools", db.listPlugins());
                 }
+                case "web_browse": {
+                    String op = args.optString("op", "search").toLowerCase(Locale.ROOT);
+                    String query = args.optString("query", "");
+                    String url = args.optString("url", "");
+                    if ("read".equals(op)) {
+                        String target = url.isEmpty() ? query : url;
+                        JSONObject page = WebBrowserTool.fetchPage(target);
+                        db.logAudit("brain:web:read", page.optBoolean("ok") ? "ok" : "err", "gemini-4-live", target);
+                        return page;
+                    }
+                    if ("open".equals(op)) {
+                        String target = url.isEmpty() ? query : url;
+                        if (!target.startsWith("http://") && !target.startsWith("https://")) {
+                            target = "https://duckduckgo.com/?q=" + URLEncoder.encode(target, "UTF-8");
+                        }
+                        if (!WebBrowserTool.isPublicHttpUrl(target)) {
+                            return res.put("ok", false).put("result", "অনিরাপদ লিংক ব্লক করা হয়েছে।");
+                        }
+                        BrowserOpener bo = browserOpener;
+                        if (bo != null) bo.openUrl(target);
+                        db.logAudit("brain:web:open", "ok", "gemini-4-live", target);
+                        return res.put("ok", true).put("result", "ইন-অ্যাপ ব্রাউজারে খোলা হয়েছে: " + target);
+                    }
+                    JSONObject sr = WebBrowserTool.search(query.isEmpty() ? url : query);
+                    db.logAudit("brain:web:search", sr.optBoolean("ok") ? "ok" : "err", "gemini-4-live", query);
+                    return sr;
+                }
                 case "read_notifications": {
                     if (!UltronNotificationListener.isEnabled(ctx)) {
                         return res.put("ok", false).put("result",
@@ -415,6 +452,7 @@ public final class UltronEngine {
                 + "- `ollama_agent` (Ollama Local): private/sensitive/offline tasks\n"
                 + "- `phone_action`: flashlight, volume, brightness, ringer, media_play/media_pause/media_toggle/media_next/media_prev, open apps, alarm, timer, dialer, SMS draft, YouTube, Maps, search, clipboard, share, settings, battery/RAM status\n"
                 + "- `read_notifications`: read recent phone notifications (if user granted Notification Reader)\n"
+                + "- `web_browse`: LIVE web browsing! Use op='search' for latest news, prices, sports scores, facts; op='read' to fetch and summarize any URL in Bangla; op='open' to visually open a webpage in the in-app browser.\n"
                 + "- `pilot_control`: read visible screen labels, tap buttons, scroll, back/home/recents (refuses password fields)\n"
                 + "- `cerebro_memory`: remember, recall, link, add_note, add_reminder, list_reminders, undo\n"
                 + "- `network_audit`: DNS/TLS/port audit, HTTP security headers, LAN probe\n"
